@@ -1,0 +1,760 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>12 Spins of Christmas</title>
+<meta name="description" content="A 60-slot Christmas prize wheel: practice any time, plus one real spin a day for 12 days.">
+<meta name="theme-color" content="#0d3a2b">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bungee&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE   occasion: a festive game-show moment for a 16-year-old, playful but not childish
+   IDEA    a brass fairground prize wheel with marquee bulbs, set out on a snowy pine-green night
+   PICTURE the 60-slot wheel, large, with a live plaque naming the slice under the pointer
+   COLOUR  pine ground, candy red / cream / holly green slices, gold $100, silver and bronze top prizes, brass rim
+   TYPE    Bungee (marquee lettering) + Outfit
+   LAYOUT  laptop: wheel left, 12 gift tags + prize vault right; phone: title, wheel, power, button, tags, vault */
+:root{color-scheme:dark;--bg:#0d3a2b;--panel:rgba(6,34,25,.62);--line:#2c6b56;--ink:#f8f1e3;--mute:#b7cfc2;--red:#cf1431;--red2:#930c22;--cream:#f6ecd9;--holly:#1f7a4f;--gold:#f2b632;--brass:#c99a3b}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg) radial-gradient(120% 70% at 25% 0%,#17604a 0%,var(--bg) 55%,#072619 100%) no-repeat;background-attachment:fixed;color:var(--ink);font:16px/1.5 Outfit,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;min-height:100vh}
+button{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+#snow{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:0}
+#confetti{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:40}
+.wrap{position:relative;z-index:1;max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(16px,4vw) 56px}
+header{display:flex;flex-wrap:wrap;align-items:flex-start;justify-content:space-between;gap:14px 16px;margin-bottom:clamp(14px,2.4vw,26px)}
+.hd{flex:1 1 340px}
+.hctl{display:flex;align-items:center;gap:10px;margin-left:auto}
+@media(max-width:640px){.hctl{flex:1 1 100%}.modes{flex:1}}
+.modes{display:flex;gap:4px;padding:4px;border-radius:999px;background:var(--panel);border:1px solid var(--brass)}
+.modes button{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:6px 18px;border:0;border-radius:999px;background:none;color:var(--mute);font:400 15px Bungee,sans-serif;cursor:pointer}
+.modes button[aria-pressed="true"]{background:var(--gold);color:#3a2706}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--cream)}
+h1{font:400 clamp(28px,4.6vw,48px)/1.05 Bungee,Impact,"Arial Black",sans-serif;margin:0;color:var(--cream);text-wrap:balance;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:default}
+.sub{margin:8px 0 0;color:var(--mute);max-width:62ch}
+.icon{flex:none;width:44px;height:44px;border-radius:50%;border:1px solid var(--line);background:var(--panel);display:grid;place-items:center;cursor:pointer}
+.icon svg{width:22px;height:22px}
+.stage{display:grid;gap:clamp(22px,3vw,40px);align-items:start}
+@media(min-width:900px){.stage{grid-template-columns:minmax(0,1.08fr) minmax(0,1fr)}}
+.wheelcol{display:flex;flex-direction:column;align-items:center;gap:14px}
+.plaque{display:flex;align-items:center;justify-content:center;gap:10px;width:min(100%,440px);min-height:48px;padding:8px 18px;border-radius:999px;background:#2a1a06;border:2px solid var(--brass);color:var(--cream);font-weight:600;font-size:17px;box-shadow:inset 0 1px 0 rgba(255,226,154,.25)}
+.plaque #pi{font-size:22px;line-height:1}
+.plaque #pn{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wheel{position:relative;width:min(100%,560px,max(300px,100svh - 350px));aspect-ratio:1}
+.wheel::before{content:"";position:absolute;left:8%;right:8%;bottom:-5%;height:12%;border-radius:50%;background:rgba(0,0,0,.35)}
+.disc{position:absolute;left:6%;top:6%;width:88%;height:88%;border-radius:50%;overflow:hidden}
+.wheel canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:50%;will-change:transform}
+.rim{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.rim .a,.rim .b{fill:#fff1c1}
+.wheel.spinning .rim .a,.wheel.spinning .rim .b{animation:bl .4s linear infinite}
+.wheel.spinning .rim .b{animation-delay:-.2s}
+@keyframes bl{0%,49%{fill:#fff1c1}50%,100%{fill:#8a5a14}}
+.pointer{position:absolute;left:50%;top:-2%;width:8%;translate:-50% 0;transform-origin:50% 27%;z-index:2;filter:drop-shadow(0 3px 2px rgba(0,0,0,.4))}
+.hub,.spin{touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+.hub{position:absolute;left:50%;top:50%;width:19%;aspect-ratio:1;translate:-50% -50%;border-radius:50%;border:0;background:radial-gradient(circle at 35% 30%,#fff3cf,var(--gold) 45%,#9a6a14 100%);box-shadow:0 0 0 4px #6f4c12,0 6px 12px rgba(0,0,0,.45);font:400 clamp(12px,2.2vw,18px) Bungee,sans-serif;color:#5a1408;cursor:pointer}
+.hub:disabled{cursor:default;color:#7a5a2a}
+.meter{display:flex;align-items:center;gap:10px;width:min(100%,340px);transition:opacity .3s}
+.meter.off{opacity:.3}
+.meter .lab{font:400 13px Bungee,sans-serif;color:var(--mute)}
+.meter .bar{position:relative;flex:1;height:18px;border-radius:999px;background:#08291e;border:2px solid var(--brass);overflow:hidden}
+.meter .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.28) calc(10% - 1px) 10%)}
+.meter .fill{position:absolute;inset:0;background:linear-gradient(90deg,#1f7a4f,#f2b632 55%,#cf1431);clip-path:inset(0 100% 0 0)}
+.spin{min-height:56px;padding:12px 30px;border-radius:999px;border:0;background:var(--red);color:var(--cream);font:400 clamp(17px,2.2vw,21px)/1.1 Bungee,sans-serif;box-shadow:0 4px 0 var(--red2),0 10px 22px rgba(0,0,0,.35);cursor:pointer}
+.spin.held{translate:0 3px;box-shadow:0 1px 0 var(--red2)}
+.spin.prac{background:var(--holly);box-shadow:0 4px 0 #0e4a30,0 10px 22px rgba(0,0,0,.35)}
+.spin.prac.held{box-shadow:0 1px 0 #0e4a30}
+.spin:disabled{background:#28584a;color:var(--mute);box-shadow:none;cursor:default}
+.status{margin:0;color:var(--mute);text-align:center;min-height:1.5em;max-width:60ch}
+.side{display:grid;gap:18px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:clamp(16px,2.4vw,24px)}
+.ph{display:flex;align-items:baseline;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}
+h2{font:400 20px/1.1 Bungee,sans-serif;margin:0;color:var(--cream)}
+.ph span{color:var(--mute);font-size:14px}
+.tags{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+@media(max-width:520px){.tags{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.tag{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:100px;padding:18px 6px 10px;border-radius:8px 8px 14px 14px;text-align:center;background:rgba(255,255,255,.04);border:1px dashed #3f7c67;color:var(--mute)}
+.tag::before{content:"";position:absolute;top:7px;left:50%;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#0a2e22;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.3)}
+.tag .d{font-size:13px;font-weight:800}
+.tag .e{font-size:24px;line-height:1.15}
+.tag .p{font-size:13px;line-height:1.2;overflow-wrap:anywhere}
+.tag.ready{background:var(--red);border:1px solid #ff7d90;color:var(--cream)}
+.tag.ready.now{box-shadow:0 0 0 3px var(--gold)}
+.tag.done{background:var(--cream);border:1px solid var(--cream);color:#173d30}
+.tag.xmas{border-color:var(--gold);border-style:solid}
+.vault{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.vault li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:12px;padding:10px 12px;border-radius:12px;background:rgba(255,255,255,.05)}
+.vault li.empty{display:block;color:var(--mute);padding:14px}
+.vault .e{font-size:26px;width:36px;text-align:center;line-height:1}
+.vault .n{font-weight:600}
+.vault .m{font-size:13px;color:var(--mute)}
+.chip{font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap;background:#24594a;color:var(--cream);border:0}
+.chip.ok{background:var(--gold);color:#3a2706}
+button.chip{min-height:44px;border:1px solid var(--gold);cursor:pointer}
+.ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:rgba(3,20,14,.76)}
+.ov.on{display:grid}
+.card{position:relative;width:min(440px,100%);background:var(--cream);color:#1b2b24;border:6px solid var(--red);border-radius:22px;padding:26px 22px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+@keyframes pop{from{transform:scale(.8);opacity:0}}
+.card .k{font-size:14px;font-weight:800;color:var(--red2)}
+.card .big{font-size:76px;line-height:1.1;margin-top:6px}
+.card h3{font:400 clamp(24px,6vw,32px)/1.1 Bungee,sans-serif;margin:10px 0 8px;color:var(--red2);text-wrap:balance}
+.card p{margin:0 0 18px;color:#3b4a43}
+.card.gold{border-color:var(--gold)}
+.card.silver{border-color:#a9b3be;background:linear-gradient(#fbfcfd,#e9edf1)}
+.card.silver h3{color:#3c4a58}
+.card.bronze{border-color:#b8733a;background:linear-gradient(#fbf1e6,#f1dcc6)}
+.card.bronze h3{color:#7a3d12}
+.card.prac{border-style:dashed}
+.card.coal{border-color:#3a3a3a;background:#e7e2da}
+.card.coal h3{color:#2b2b2b}
+.card.dup{border-color:#7d8c86;background:#e9e6df}
+.card.dup .big{filter:grayscale(1);opacity:.55}
+.card.dup h3{color:#33463e}
+.card.dia{border-color:#3aa0d8}
+.card.dia h3{color:#17608a}
+.card.dark{background:#0f4232;color:var(--ink);border-color:var(--brass);text-align:left}
+.card.dark h3{color:var(--cream);margin-top:0}
+.card.dark p{color:var(--mute)}
+.x{position:absolute;top:8px;right:8px;width:44px;height:44px;border:0;background:none;font-size:26px;cursor:pointer;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:0 0 12px}
+.btn{min-height:44px;padding:8px 16px;border-radius:12px;border:1px solid var(--brass);background:#164f3d;color:var(--cream);font-weight:600;cursor:pointer}
+.btn.warn{border-color:#ff7d90;background:#5b1320}
+input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 12px;border-radius:12px;border:1px solid var(--brass);background:#08291e;color:var(--ink)}
+#pin{width:9em;letter-spacing:.3em}
+.err{color:#ff9aa9;min-height:1.4em;margin:6px 0 0}
+.sep{border:0;border-top:1px solid var(--line);margin:16px 0}
+.pbar{position:sticky;top:0;z-index:20;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:10px;padding:8px 16px;background:var(--gold);color:#3a2706;font-weight:600}
+.pbar button{min-height:40px;min-width:44px;padding:4px 12px;border-radius:10px;border:1px solid #6f4c12;background:#fff3cf;color:#3a2706;font-weight:800;cursor:pointer}
+[hidden]{display:none !important}
+@media(prefers-reduced-motion:reduce){.card{animation:none}.wheel.spinning .rim .a,.wheel.spinning .rim .b{animation:none}}
+</style>
+</head>
+<body>
+<div class="pbar" id="pbar" hidden>
+  <span>Preview, <span id="pbarD"></span>. Nothing is saved.</span>
+  <button id="pPrev" aria-label="Previous day">−</button>
+  <button id="pNext" aria-label="Next day">+</button>
+  <button id="pExit">Exit preview</button>
+</div>
+<canvas id="snow" aria-hidden="true"></canvas>
+<div class="wrap">
+  <header>
+    <div class="hd">
+      <h1 id="title">The 12 Spins of Christmas</h1>
+      <p class="sub">Practice any time. Play is for real: one spin a day, <span id="range">Mon, Dec 14 to Christmas Day</span>.</p>
+    </div>
+    <div class="hctl">
+      <div class="modes" role="group" aria-label="Mode">
+        <button id="mPrac" aria-pressed="true">Practice</button>
+        <button id="mPlay" aria-pressed="false">Play<span class="dot" id="playDot" hidden></span></button>
+      </div>
+      <button class="icon" id="mute" aria-label="Sound on" title="Sound"></button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="wheelcol" aria-label="Prize wheel">
+      <div class="plaque" aria-hidden="true"><span id="pi"></span><span id="pn"></span></div>
+      <div class="wheel" id="wheel">
+        <div class="disc"><canvas id="wc" role="img" aria-label="Prize wheel with 60 slots"></canvas></div>
+        <svg class="rim" viewBox="0 0 100 100" aria-hidden="true">
+          <defs><linearGradient id="br" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffe29a"/><stop offset=".5" stop-color="#c58f2c"/><stop offset="1" stop-color="#7a5214"/></linearGradient></defs>
+          <circle cx="50" cy="50" r="46.9" fill="none" stroke="url(#br)" stroke-width="6.6"/>
+          <circle cx="50" cy="50" r="49.9" fill="none" stroke="#5c3d0e" stroke-width=".5"/>
+          <circle cx="50" cy="50" r="43.75" fill="none" stroke="#5c3d0e" stroke-width=".6"/>
+          <g id="bulbs"></g>
+        </svg>
+        <svg class="pointer" id="ptr" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 54 L6.5 20 A15 15 0 1 1 33.5 20 Z" fill="#cf1431" stroke="#6f4c12" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="15" r="5" fill="#ffe29a" stroke="#6f4c12" stroke-width="2"/></svg>
+        <button class="hub" id="hub" aria-label="Hold to spin the wheel">Spin</button>
+      </div>
+      <div class="meter off" id="meter" aria-hidden="true"><span class="lab">Power</span><div class="bar"><div class="fill" id="fill"></div></div></div>
+      <button class="spin" id="spin">Hold to spin</button>
+      <p class="status" id="status" aria-live="polite"></p>
+    </section>
+
+    <aside class="side">
+      <section class="panel" aria-labelledby="tagsT">
+        <div class="ph"><h2 id="tagsT">Your 12 days</h2><span id="tagsS"></span></div>
+        <div class="tags" id="tags"></div>
+      </section>
+      <section class="panel" aria-labelledby="vaultT">
+        <div class="ph"><h2 id="vaultT">Prize vault</h2><span id="vaultS"></span></div>
+        <ul class="vault" id="vault"></ul>
+      </section>
+    </aside>
+  </main>
+</div>
+
+<div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ct">
+  <div class="card" id="card">
+    <div class="k" id="ck"></div>
+    <div class="big" id="ci" aria-hidden="true"></div>
+    <h3 id="ct"></h3>
+    <p id="cn"></p>
+    <button class="spin" id="cb">Nice!</button>
+  </div>
+</div>
+
+<div class="ov" id="dad" role="dialog" aria-modal="true" aria-labelledby="dadT">
+  <div class="card dark">
+    <button class="x" id="dadX" aria-label="Close">×</button>
+    <h3 id="dadT">Dad mode</h3>
+    <form id="pinF" autocomplete="off">
+      <label for="pin">Enter PIN</label>
+      <div class="row" style="margin-top:6px"><input id="pin" type="password" inputmode="numeric" maxlength="8"><button class="btn" type="submit">Unlock</button></div>
+      <p class="err" id="pinErr"></p>
+    </form>
+    <div id="dadP" hidden>
+      <p>Tick prizes off in the vault as he redeems them.</p>
+      <hr class="sep">
+      <div class="row"><label for="pday">Preview</label><select id="pday"></select><button class="btn" id="pgo">Start preview</button></div>
+      <p>See Play mode as it will look on any day. Nothing in a preview is saved, and his real spins are untouched.</p>
+      <hr class="sep">
+      <div class="row"><button class="btn warn" id="rst">Erase all spins…</button></div>
+      <div id="rstC" hidden>
+        <p>Erase every spin and redeemed tick on this device? This can't be undone.</p>
+        <div class="row"><button class="btn warn" id="rstY">Yes, erase</button><button class="btn" id="rstN">Cancel</button></div>
+      </div>
+      <hr class="sep">
+      <div class="row"><button class="btn" id="dadDone">Done</button><button class="btn" id="dadLock">Lock Dad mode</button></div>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti" aria-hidden="true"></canvas>
+
+<script>
+{
+/* ================= CONFIG: the only part you need to edit =================
+   startDate  Day 1 (YYYY-MM-DD). Day 12 is 11 days later.
+   pin        Dad mode: press and hold the title for about a second, then enter this.
+   seed       Shuffles where the prizes sit on the wheel (any number).
+   Modes      Practice (default) spins freely, can land anywhere and never counts.
+              Play is the real one: opens on startDate, one spin a day, and is the only source of prizes.
+   prizes     slots = how many slices. kind: 'tease' is never landed on in Play, 'again' = bonus
+              spin, 'coal' = trade 2 in for the diamond. tier: 'silver' or 'bronze' paints that slice (top prizes).
+   Spins are truly random. Once Day 1 has been spun, don't change the seed, the
+   prizes or their tiers: saved spins point at slices, so moving slices changes past results. */
+const CONFIG = {
+  startDate: '2026-12-14',
+  days: 12,
+  pin: '1225',
+  seed: 20261747,
+  coalForDiamond: 2,
+  diamond: { name: '$25 diamond', icon: '💎', note: 'Two lumps of coal, pressed into a diamond.' },
+  prizes: [
+    { id: 'grand',    icon: '💰', label: '$100',       slots: 1, kind: 'tease', name: '$100 Grand Prize' },
+    { id: 'c50',      icon: '💵', label: '$50',        slots: 1, kind: 'cash',  name: '$50 cash', tier: 'silver' },
+    { id: 'c25',      icon: '💵', label: '$25',        slots: 1, kind: 'cash',  name: '$25 cash', tier: 'bronze' },
+    { id: 'gc15',     icon: '🎁', label: '$15 card',   slots: 4, name: '$15 gift card' },
+    { id: 'c10',      icon: '💵', label: '$10',        slots: 3, kind: 'cash',  name: '$10 cash' },
+    { id: 'c5',       icon: '💵', label: '$5',         slots: 3, kind: 'cash',  name: '$5 cash' },
+    { id: 'c1',       icon: '🪙', label: '$1',         slots: 5, kind: 'cash',  name: '$1 cash' },
+    { id: 'crocs',    icon: '🐊', label: 'Crocs',      slots: 1, name: 'Crocs', tier: 'silver' },
+    { id: 'haircut',  icon: '✂️', label: 'Haircut',    slots: 1, name: 'Fresh haircut on Dad', tier: 'bronze' },
+    { id: 'haribo',   icon: '🍬', label: 'Haribo',     slots: 5, name: 'Haribo candy' },
+    { id: 'drink',    icon: '🥤', label: 'Drink',      slots: 4, name: '1 drink on Dad' },
+    { id: 'meal',     icon: '🍟', label: 'Meal',       slots: 3, name: '1 meal on Dad' },
+    { id: 'harveys',  icon: '🍔', label: "Harvey's",   slots: 4, name: "Harvey's Friday dinner", note: "Good for one Friday dinner at Harvey's." },
+    { id: 'cineplex', icon: '🎟️', label: 'Cineplex',   slots: 1, name: 'Cineplex movie' },
+    { id: 'recroom',  icon: '🕹️', label: 'Rec Room',   slots: 1, name: 'Rec Room', tier: 'bronze' },
+    { id: 'drive',    icon: '🚗', label: 'Drive',      slots: 2, name: 'Driving lesson with Dad', note: "Dad's car, you drive. Pick a time together." },
+    { id: 'family',   icon: '🍽️', label: 'Family',     slots: 3, name: 'Weekend lunch or dinner with family' },
+    { id: 'grocery',  icon: '🛒', label: 'Groceries',  slots: 3, name: 'Groceries with Dad' },
+    { id: 'movie',    icon: '🎬', label: 'Movie',      slots: 1, name: 'Movie night at home, your pick' },
+    { id: 'phone',    icon: '📱', label: '+1h phone',  slots: 3, name: 'Extended phone time (+1 hour)', note: 'One extra hour of phone time, on a day you choose.' },
+    { id: 'gf',       icon: '💕', label: 'GF day',     slots: 2, name: 'Day pass to go out with GF' },
+    { id: 'chore',    icon: '🧹', label: 'Chore pass', slots: 2, name: 'Chore pass', note: 'Dad does one chore of your choice.' },
+    { id: 'again',    icon: '🔁', label: 'Spin again', slots: 3, kind: 'again', name: 'Spin again!' },
+    { id: 'coal',     icon: '🪨', label: 'Coal',       slots: 3, kind: 'coal',  name: 'Lump of coal' }
+  ]
+};
+/* ======================================================================== */
+
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const KEY = 'xmas12spins.v2';
+const mod = (a, n) => ((a % n) + n) % n;
+
+// ---------- wheel layout (fixed by the seed, so the wheel looks the same every day) ----------
+const rng = seed => { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; };
+const shuffle = (arr, r) => { for (let i = arr.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [arr[i], arr[j]] = [arr[j], arr[i]]; } return arr; };
+const PZ = {};
+CONFIG.prizes.forEach(p => { p.kind = p.kind || 'prize'; if (p.kind === 'tease') p.tier = 'gold'; PZ[p.id] = p; });
+// no two identical prizes side by side (around the circle), and no two metal slices (gold, silver, bronze) touching
+const clash = (x, y) => x === y || (!!PZ[x].tier && !!PZ[y].tier);
+function spread(a) {
+  const n = a.length, bad = i => clash(a[i], a[(i + 1) % n]) || clash(a[i], a[(i - 1 + n) % n]);
+  for (let pass = 0; pass < 60; pass++) {
+    let clean = true;
+    for (let i = 0; i < n; i++) {
+      const k = (i + 1) % n;
+      if (!clash(a[i], a[k])) continue;
+      clean = false;
+      for (let j = 0; j < n; j++) {
+        if (j === k || clash(a[j], a[k])) continue;
+        [a[j], a[k]] = [a[k], a[j]];
+        if (!bad(j) && !bad(k)) break;
+        [a[j], a[k]] = [a[k], a[j]];
+      }
+    }
+    if (clean) break;
+  }
+  return a;
+}
+const LAYOUT = spread(shuffle(CONFIG.prizes.flatMap(p => Array(p.slots).fill(p.id)), rng(CONFIG.seed)));
+const N = LAYOUT.length, SEG = 360 / N;
+const TEASE = LAYOUT.findIndex(id => PZ[id].kind === 'tease');
+const WINNABLE = LAYOUT.filter(id => PZ[id].kind !== 'tease').length;
+
+// ---------- dates ----------
+const START = (() => { const [y, m, d] = CONFIG.startDate.split('-').map(Number); return new Date(y, m - 1, d); })();
+const dayDate = n => new Date(START.getFullYear(), START.getMonth(), START.getDate() + n - 1);
+const fmt = d => d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+const dn = d => d === CONFIG.days ? 'Christmas Day' : 'Day ' + d;
+const until = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 6e4)), d = Math.floor(m / 1440), h = Math.floor(m % 1440 / 60); return d ? `${d}d ${h}h` : h ? `${h}h ${m % 60}m` : `${m}m`; };
+
+// ---------- state ----------
+// Each spin is saved as { day, bonus, slot, at, seen } the moment it's launched, before the wheel moves.
+function load() {
+  try {
+    const s = JSON.parse(localStorage.getItem(KEY) || 'null');
+    if (s && Array.isArray(s.draws)) return {
+      draws: s.draws.map(d => ({ day: +d.day, bonus: !!d.bonus, slot: +d.slot, at: +d.at || 0, seen: !!d.seen }))
+        .filter(d => Number.isInteger(d.slot) && d.slot >= 0 && d.slot < N && d.slot !== TEASE && d.day >= 1),
+      redeemed: s.redeemed && typeof s.redeemed === 'object' ? s.redeemed : {},
+      muted: !!s.muted
+    };
+  } catch (e) {}
+  return { draws: [], redeemed: {}, muted: false };
+}
+const real = load();
+let sand = null, previewDay = 0, dad = false, spinning = false, charging = false, rot = 0;
+let mode = 'practice'; // 'practice' (default: free spins, nothing counts) or 'play' (the real daily spin)
+const prac = () => mode === 'practice';
+const S = () => sand || real;
+const save = () => { try { localStorage.setItem(KEY, JSON.stringify(real)); } catch (e) {} };
+
+// A landing counts only if nobody won that slice before it. Landing on a won slice = spin again.
+function derive() {
+  const won = new Set();
+  return S().draws.map((d, k) => { const valid = !won.has(d.slot); if (valid) won.add(d.slot); return { d, k, p: PZ[LAYOUT[d.slot]], valid }; });
+}
+function unlocked() {
+  if (sand) return previewDay;
+  const now = new Date(), t = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  return Math.max(0, Math.min(CONFIG.days, Math.round((t - START) / 864e5) + 1));
+}
+const openDays = inf => { const out = []; for (let d = 1; d <= unlocked(); d++) if (!inf.some(x => x.valid && !x.d.bonus && x.d.day === d)) out.push(d); return out; };
+function next() {
+  const ds = S().draws;
+  const u = ds.findIndex(d => !d.seen);
+  if (u >= 0) return { type: 'reveal', k: u, day: ds[u].day, bonus: ds[u].bonus };
+  const inf = derive(), v = inf.filter(x => x.valid), last = inf[inf.length - 1];
+  if (v.length >= WINNABLE) return null;
+  const retry = last && !last.valid;
+  const owed = v.filter(x => x.p.kind === 'again');
+  if (owed.length > v.filter(x => x.d.bonus).length) return { type: retry && last.d.bonus ? 'retry' : 'bonus', day: owed[owed.length - 1].d.day, bonus: true };
+  const open = openDays(inf);
+  if (!open.length) return null;
+  return { type: retry && !last.d.bonus && last.d.day === open[0] ? 'retry' : 'day', day: open[0], bonus: false };
+}
+const coalSeen = () => derive().filter(x => x.valid && x.d.seen && x.p.kind === 'coal').length;
+
+// ---------- sound ----------
+let ac = null, lastTick = 0;
+function audioInit() {
+  if (real.muted) return;
+  try { if (!ac) ac = new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); } catch (e) { ac = null; }
+}
+function tone(f, t, dur, vol, type) {
+  const o = ac.createOscillator(), g = ac.createGain();
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + .01); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  o.connect(g).connect(ac.destination); o.start(t); o.stop(t + dur + .02);
+}
+function tick() { if (real.muted || !ac) return; const t = ac.currentTime; if (t - lastTick < .045) return; lastTick = t; tone(1500 + Math.random() * 300, t, .035, .05, 'square'); }
+function chime(kind) {
+  if (real.muted || !ac) return;
+  const t = ac.currentTime;
+  const low = kind === 'coal' || kind === 'dup';
+  const seq = kind === 'coal' ? [196, 147] : kind === 'dup' ? [392, 330] : kind === 'dia' ? [1319, 1568, 2093, 2637] : [523, 659, 784, 1047];
+  seq.forEach((f, i) => tone(f, t + i * (low ? .2 : .09), .5, low ? .07 : .14, kind === 'coal' ? 'sawtooth' : 'triangle'));
+}
+
+// ---------- wheel ----------
+const cv = $('#wc'), wheelEl = $('#wheel'), ptr = $('#ptr');
+const COLS = ['#cf1431', '#f6ecd9', '#1f7a4f'], INKS = ['#fff4e0', '#93102a', '#fff4e0'];
+// metal slices: [inner colour, outer colour, label colour]
+const METAL = { gold: ['#a86f0e', '#ffd862', '#4a2a00'], silver: ['#6f7a87', '#eef2f6', '#26303b'], bronze: ['#6e3812', '#e09a62', '#3a1a04'] };
+const TIER_CONFETTI = { silver: ['#ffffff', '#d9dfe6', '#9aa5b1', '#cf1431'], bronze: ['#e09a62', '#b8733a', '#f6ecd9', '#cf1431'] };
+$('#bulbs').innerHTML = Array.from({ length: 30 }, (_, i) => { const a = i / 30 * 2 * Math.PI; return `<circle class="${i % 2 ? 'b' : 'a'}" cx="${(50 + 46.9 * Math.sin(a)).toFixed(2)}" cy="${(50 - 46.9 * Math.cos(a)).toFixed(2)}" r="1.25"/>`; }).join('');
+
+function drawWheel(hi = -1) {
+  const css = cv.clientWidth; if (!css) return;
+  const dpr = Math.min(2, window.devicePixelRatio || 1);
+  cv.width = cv.height = Math.round(css * dpr);
+  const x = cv.getContext('2d'), R = cv.width / 2, Rc = css / 2, a = SEG * Math.PI / 180;
+  const claimed = new Set(prac() ? [] : derive().filter(i => i.valid && i.d.seen).map(i => i.d.slot));
+  x.translate(R, R);
+  const wedge = (a0, a1) => { x.beginPath(); x.moveTo(0, 0); x.arc(0, 0, R, a0, a1); x.closePath(); };
+  for (let i = 0; i < N; i++) {
+    const p = PZ[LAYOUT[i]], a0 = -Math.PI / 2 + i * a, a1 = a0 + a, tease = p.kind === 'tease', m = METAL[p.tier];
+    wedge(a0, a1);
+    if (m) { const g = x.createRadialGradient(0, 0, R * .25, 0, 0, R); g.addColorStop(0, m[0]); g.addColorStop(1, m[1]); x.fillStyle = g; }
+    else x.fillStyle = COLS[i % 3];
+    x.fill();
+    x.strokeStyle = 'rgba(0,0,0,.2)'; x.lineWidth = Math.max(1, R * .004); x.stroke();
+    // label, reading along the radius
+    x.save(); x.rotate(a0 + a / 2);
+    x.fillStyle = m ? m[2] : INKS[i % 3]; x.textAlign = 'right'; x.textBaseline = 'middle';
+    const edge = R * .94;
+    if (p.kind === 'cash' || tease) {
+      x.font = `${Math.round(R * .07)}px Bungee, Impact, sans-serif`;
+      x.fillText(p.label, edge, 0);
+    } else {
+      x.font = `${Math.round(R * .072)}px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif`;
+      x.fillText(p.icon, edge, 0);
+      if (Rc >= 190) {
+        const iw = R * .1, room = edge - iw - R * .36;
+        let fs = R * .054; x.font = `600 ${fs}px Outfit, system-ui, sans-serif`;
+        const w = x.measureText(p.label).width; if (w > room) { fs *= room / w; x.font = `600 ${fs}px Outfit, system-ui, sans-serif`; }
+        x.fillText(p.label, edge - iw, 0);
+      }
+    }
+    x.restore();
+    if (claimed.has(i) && i !== hi) {
+      wedge(a0, a1); x.fillStyle = 'rgba(5,24,17,.66)'; x.fill();
+      x.save(); x.rotate(a0 + a / 2); x.fillStyle = 'rgba(246,236,217,.55)'; x.textAlign = 'center'; x.textBaseline = 'middle';
+      x.font = `800 ${Math.round(R * .045)}px Outfit, sans-serif`; x.fillText('✓', R * .4, 0); x.restore();
+    }
+  }
+  for (let i = 0; i < N; i++) { // brass pins on every divider
+    const ang = -Math.PI / 2 + i * a;
+    x.beginPath(); x.arc(Math.cos(ang) * R * .965, Math.sin(ang) * R * .965, R * .012, 0, 2 * Math.PI); x.fillStyle = '#ffe29a'; x.fill();
+  }
+  x.beginPath(); x.arc(0, 0, R * .25, 0, 2 * Math.PI); x.strokeStyle = '#6f4c12'; x.lineWidth = R * .02; x.stroke();
+  if (hi >= 0) { wedge(-Math.PI / 2 + hi * a, -Math.PI / 2 + (hi + 1) * a); x.strokeStyle = '#fff3c4'; x.lineWidth = R * .016; x.lineJoin = 'round'; x.stroke(); }
+}
+const idxAt = r => Math.floor(mod(-r, 360) / SEG) % N;
+const setRot = r => { cv.style.transform = `rotate(${r}deg)`; };
+function plaque(i) { const p = PZ[LAYOUT[i]]; $('#pi').textContent = p.icon; $('#pn').textContent = p.name; }
+
+function animate(end, dur, done) {
+  spinning = true; setBtn(); wheelEl.classList.add('spinning');
+  const start = rot, t0 = performance.now();
+  let last = idxAt(rot);
+  const frame = now => {
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 4);
+    rot = start + (end - start) * e; setRot(rot);
+    const f = mod(-rot, 360) / SEG % 1;
+    ptr.style.rotate = (f < .35 ? -22 * (.35 - f) / .35 : 0) + 'deg'; // a pin pushes the flapper, then it snaps back
+    const i = idxAt(rot); if (i !== last) { last = i; tick(); plaque(i); }
+    if (t < 1) requestAnimationFrame(frame);
+    else { rot = mod(rot, 360); setRot(rot); ptr.style.rotate = '0deg'; spinning = false; wheelEl.classList.remove('spinning'); setTimeout(done, 450); }
+  };
+  requestAnimationFrame(frame);
+}
+
+// p = power from the meter, 0..1. More power = more turns and a longer spin.
+// Where it stops comes from that power: a few milliseconds on the meter moves it whole slices.
+// Practice spins land anywhere (even the $100) and are never saved. Play spins follow the rules and are saved.
+function go(p) {
+  if (spinning || $('#ov').classList.contains('on')) return;
+  const n = prac() ? { type: 'practice' } : next(); if (!n) return;
+  audioInit();
+  p = Math.min(1, Math.max(.05, p));
+  const st = S();
+  let k, end, slot;
+  if (n.type === 'practice') {
+    end = rot + (2.5 + 7.5 * p) * 360 + Math.random() * SEG;
+    slot = idxAt(end);
+    let dur = 4200 + 4800 * p;
+    if (RM) { end = rot + 360 + mod(end - rot, 360); dur = 1600; }
+    return animate(end, dur, () => practiceCard(slot));
+  }
+  if (n.type === 'reveal') { // already decided (page was reloaded mid-spin): just show it
+    k = n.k; slot = st.draws[k].slot;
+    const base = rot + (2 + Math.round(6 * p)) * 360, target = -(slot * SEG + SEG * (.2 + Math.random() * .6));
+    end = base + mod(target - base, 360);
+  } else {
+    end = rot + (2.5 + 7.5 * p) * 360 + Math.random() * SEG;
+    slot = idxAt(end);
+    // Never stops on the $100: that spin runs on to a random other slice, so the other 59 keep equal odds.
+    if (slot === TEASE) { end += (1 + Math.floor(Math.random() * (N - 1))) * SEG; slot = idxAt(end); }
+    k = st.draws.length;
+    st.draws.push({ day: n.day, bonus: n.bonus, slot, at: Date.now(), seen: false }); save();
+  }
+  let dur = 4200 + 4800 * p;
+  if (RM) { end = rot + 360 + mod(end - rot, 360); dur = 1600; }
+  animate(end, dur, () => reveal(k));
+}
+
+// ---------- hold-to-spin power meter ----------
+const meter = $('#meter'), fill = $('#fill');
+let chT0 = 0, power = 0;
+const setFill = p => { fill.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(2)}% 0 0)`; };
+function startCharge() {
+  if (charging || spinning || $('#ov').classList.contains('on') || dadOv.classList.contains('on') || (!prac() && !next())) return;
+  audioInit();
+  charging = true; chT0 = performance.now(); power = 0;
+  $('#spin').classList.add('held'); $('#spin').textContent = 'Let go to spin!';
+  const loop = now => {
+    if (!charging) return;
+    const x = (now - chT0) / 900; power = 1 - Math.abs((x % 2) - 1); // rises for 0.9s, falls for 0.9s, repeats
+    setFill(power); requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+function release() {
+  if (!charging) return;
+  charging = false; $('#spin').classList.remove('held');
+  const x = (performance.now() - chT0) / 900; power = 1 - Math.abs((x % 2) - 1); setFill(power);
+  go(power);
+  if (!spinning) { setFill(0); setBtn(); }
+}
+function cancelCharge() { // window lost focus mid-hold: drop the charge, don't spin
+  if (!charging) return;
+  charging = false; $('#spin').classList.remove('held'); setFill(0); setBtn();
+}
+addEventListener('blur', cancelCharge);
+const dadOv = $('#dad');
+[$('#spin'), $('#hub')].forEach(b => {
+  b.addEventListener('pointerdown', e => { if (e.button !== 0 || b.disabled) return; e.preventDefault(); b.focus(); try { b.setPointerCapture(e.pointerId); } catch (err) {} startCharge(); });
+  b.addEventListener('pointerup', release);
+  b.addEventListener('pointercancel', release);
+  b.addEventListener('keydown', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (!e.repeat) startCharge(); } });
+  b.addEventListener('keyup', e => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); release(); } });
+  b.addEventListener('contextmenu', e => e.preventDefault());
+});
+
+// ---------- reveal ----------
+let cardThen = null;
+function showCard(o) {
+  $('#card').className = 'card ' + (o.cls || '');
+  $('#ck').textContent = o.kicker; $('#ci').textContent = o.icon; $('#ct').textContent = o.title; $('#cn').textContent = o.note; $('#cb').textContent = o.btn;
+  cardThen = o.then; $('#ov').classList.add('on'); setTimeout(() => $('#cb').focus(), 60);
+}
+function closeCard() { $('#ov').classList.remove('on'); const f = cardThen; cardThen = null; if (f) f(); }
+function reveal(k) {
+  const x = derive()[k], d = x.d, p = x.p, slot = d.slot;
+  d.seen = true; save();
+  drawWheel(slot); plaque(slot); renderSide();
+  const kick = dn(d.day) + (d.bonus ? ' bonus spin' : '') + ' · ' + fmt(dayDate(d.day));
+  const done = () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); };
+  if (!x.valid) {
+    chime('dup');
+    return showCard({ cls: 'dup', kicker: kick, icon: p.icon, title: 'Already won!', note: `That ${p.name} slice was won on an earlier spin, so it doesn't count. Spin again.`, btn: 'Spin again', then: done });
+  }
+  if (p.kind === 'again') {
+    chime('win');
+    return showCard({ cls: 'gold', kicker: kick, icon: p.icon, title: p.name, note: 'The wheel owes you one. Hold Spin for your bonus spin.', btn: 'Bonus spin!', then: done });
+  }
+  if (p.kind === 'coal') {
+    const need = CONFIG.coalForDiamond, c = coalSeen(), made = c % need === 0;
+    chime('coal');
+    return showCard({
+      cls: 'coal', kicker: kick, icon: p.icon, title: p.name,
+      note: made ? `That's ${need} lumps of coal. And pressure makes diamonds…` : `Nothing today. But collect ${need} lumps and trade them in for a ${CONFIG.diamond.name}. You have ${c % need} of ${need}.`,
+      btn: made ? 'Squeeze them' : 'Fine…',
+      then: made ? () => { chime('dia'); confetti(['#7fd3ff', '#ffffff', '#b8ecff', '#3aa0d8']); showCard({ cls: 'dia', kicker: 'Coal trade-in', icon: CONFIG.diamond.icon, title: CONFIG.diamond.name, note: CONFIG.diamond.note + ' Show Dad to redeem it.', btn: 'Shine on', then: done }); } : done
+    });
+  }
+  chime('win'); confetti(TIER_CONFETTI[p.tier] || ['#cf1431', '#f6ecd9', '#f2b632', '#1f7a4f']);
+  showCard({ cls: p.tier || '', kicker: kick, icon: p.icon, title: p.name, note: (p.note ? p.note + ' ' : '') + 'Show Dad to redeem it.', btn: 'Nice!', then: done });
+}
+
+function practiceCard(slot) {
+  const p = PZ[LAYOUT[slot]], n = next();
+  drawWheel(slot); plaque(slot);
+  chime(p.kind === 'tease' ? 'dia' : p.kind === 'coal' ? 'coal' : 'win');
+  const how = p.kind === 'again' ? 'In Play, this gives you a bonus spin. '
+    : p.kind === 'coal' ? `In Play, ${CONFIG.coalForDiamond} lumps trade in for a ${CONFIG.diamond.name}. ` : '';
+  showCard({
+    cls: 'prac' + (p.tier ? ' ' + p.tier : p.kind === 'coal' ? ' coal' : ''), kicker: 'Practice spin', icon: p.icon, title: p.name,
+    note: how + "Practice doesn't count." + (n ? ` Your real spin for ${dn(n.day)} is waiting in Play.` : ''),
+    btn: 'OK', then: () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); }
+  });
+}
+
+// ---------- side panels ----------
+function renderTags() {
+  const inf = derive(), U = unlocked(), nx = next(), out = [];
+  for (let d = 1; d <= CONFIG.days; d++) {
+    const mine = inf.filter(x => x.valid && x.d.seen && x.d.day === d);
+    const wins = mine.filter(x => x.p.kind !== 'again').map(x => x.p);
+    const spunAgain = mine.some(x => x.p.kind === 'again');
+    const label = d === CONFIG.days ? 'Christmas' : 'Day ' + d;
+    let cls = 'tag' + (d === CONFIG.days ? ' xmas' : ''), e, p;
+    if (wins.length) { cls += ' done'; e = wins.map(w => w.icon).join(''); p = wins.length > 1 ? wins.length + ' prizes' : wins[0].label; }
+    else if (spunAgain || d <= U) { cls += ' ready' + (nx && nx.day === d ? ' now' : ''); e = '🎁'; p = spunAgain ? 'Bonus spin' : 'Ready'; }
+    else { cls += ' locked'; e = '🔒'; p = fmt(dayDate(d)).replace(/^\w+,?\s*/, ''); }
+    out.push(`<div class="${cls}"><span class="d">${label}</span><span class="e" aria-hidden="true">${e}</span><span class="p">${esc(p)}</span></div>`);
+  }
+  $('#tags').innerHTML = out.join('');
+  const spun = new Set(inf.filter(x => x.valid && x.d.seen && !x.d.bonus).map(x => x.d.day)).size;
+  $('#tagsS').textContent = `${spun} of ${CONFIG.days} spun`;
+}
+function renderVault() {
+  const st = S(), need = CONFIG.coalForDiamond, rows = [];
+  const traded = Math.floor(coalSeen() / need) * need;
+  let c = 0;
+  derive().forEach(({ d, k, p, valid }) => {
+    if (!valid || !d.seen || p.kind === 'again') return;
+    const when = dn(d.day) + (d.bonus ? ' bonus' : '');
+    if (p.kind === 'coal') {
+      c++;
+      rows.push({ icon: p.icon, name: p.name, meta: when + ' · ' + (c <= traded ? 'traded in for a diamond' : `${((c - 1) % need) + 1} of ${need} toward a diamond`) });
+      if (c % need === 0) rows.push({ key: 'dia' + c / need, icon: CONFIG.diamond.icon, name: CONFIG.diamond.name, meta: when + ` · ${need} lumps of coal traded in` });
+      return;
+    }
+    rows.push({ key: 'd' + k, icon: p.icon, name: p.name, meta: when });
+  });
+  const keyed = rows.filter(r => r.key), red = keyed.filter(r => st.redeemed[r.key]).length;
+  $('#vaultS').textContent = keyed.length ? `${keyed.length} won · ${red} redeemed` : '';
+  if (!rows.length) {
+    const U = unlocked();
+    $('#vault').innerHTML = `<li class="empty">Nothing won yet. ${U ? 'Give the wheel a spin.' : 'The first spin unlocks ' + esc(fmt(START)) + '.'}</li>`;
+    return;
+  }
+  $('#vault').innerHTML = rows.reverse().map(r => {
+    const on = r.key && st.redeemed[r.key];
+    const chip = !r.key ? '' : dad ? `<button class="chip${on ? ' ok' : ''}" data-k="${r.key}">${on ? 'Redeemed ✓' : 'Mark redeemed'}</button>` : `<span class="chip${on ? ' ok' : ''}">${on ? 'Redeemed' : 'To redeem'}</span>`;
+    return `<li><span class="e" aria-hidden="true">${r.icon}</span><div><div class="n">${esc(r.name)}</div><div class="m">${esc(r.meta)}</div></div>${chip}</li>`;
+  }).join('');
+}
+function setBtn() {
+  const b = $('#spin'), hub = $('#hub');
+  b.classList.toggle('prac', prac());
+  if (spinning) { b.textContent = 'Spinning…'; $('#status').textContent = prac() ? 'Practice spin…' : 'Good luck!'; b.disabled = hub.disabled = true; meter.classList.remove('off'); return; }
+  if (charging) return;
+  const n = next(), U = unlocked();
+  $('#playDot').hidden = !n; $('#mPlay').setAttribute('aria-label', n ? 'Play, a spin is ready' : 'Play');
+  let label, msg;
+  if (prac()) {
+    b.textContent = 'Hold to practice'; b.disabled = hub.disabled = false; meter.classList.remove('off');
+    $('#status').textContent = n ? `Practice doesn't count. Your real spin for ${dn(n.day)} is waiting in Play.`
+      : `Practice can land anywhere, even the ${PZ[LAYOUT[TEASE]].label}. It doesn't count.`;
+    return;
+  }
+  if (n) {
+    const w = openDays(derive()).length;
+    label = n.type === 'reveal' ? 'Reveal ' + dn(n.day) : n.type === 'bonus' ? 'Hold for bonus spin' : n.type === 'retry' ? 'Hold to spin again' : 'Hold to spin';
+    msg = n.type === 'reveal' ? 'Your result is already locked in. Spin to see it.'
+      : n.type === 'bonus' ? `Bonus spin for ${dn(n.day)}. Hold the button, let go to spin.`
+      : n.type === 'retry' ? `Already won that slice. Spin again for ${dn(n.day)}.`
+      : w > 1 ? `${w} spins waiting, oldest first: ${dn(n.day)}. Hold the button, let go to spin.`
+      : n.day === CONFIG.days ? 'Last spin of the season. Hold the button, let go to spin. Merry Christmas!'
+      : `${dn(n.day)} is ready. Hold the button, let go to spin.`;
+  } else if (U < CONFIG.days) {
+    const t = dayDate(U + 1);
+    label = U ? 'Come back tomorrow' : 'Opens ' + fmt(t);
+    msg = sand ? 'Preview: press + up top to move to the next day.' : U ? `${dn(U + 1)} unlocks ${fmt(t)}, in ${until(t)}.` : `Play opens ${fmt(t)}, in ${until(t)}. Practice until then.`;
+  } else { label = 'All 12 spun'; msg = "That's every spin. Merry Christmas!"; }
+  b.textContent = label; b.disabled = hub.disabled = !n; $('#status').textContent = msg;
+  meter.classList.toggle('off', !n);
+}
+function renderSide() { renderTags(); renderVault(); }
+function setMode(m) {
+  if (spinning || charging || m === mode) return;
+  mode = m; renderAll();
+}
+$('#mPrac').onclick = () => setMode('practice');
+$('#mPlay').onclick = () => setMode('play');
+function renderAll() {
+  $('#mPrac').setAttribute('aria-pressed', prac()); $('#mPlay').setAttribute('aria-pressed', !prac());
+  drawWheel(); renderSide(); setBtn();
+  $('#pbar').hidden = !sand; if (sand) $('#pbarD').textContent = dn(previewDay) + ' (' + fmt(dayDate(previewDay)) + ')';
+}
+
+// ---------- mute ----------
+const SPK = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h4l5-4v14l-5-4H4z"/>';
+function setMute() {
+  $('#mute').innerHTML = SPK + (real.muted ? '<path d="M17 9l5 6M22 9l-5 6"/></svg>' : '<path d="M17 8.5a5 5 0 0 1 0 7M19.5 6a8.5 8.5 0 0 1 0 12"/></svg>');
+  $('#mute').setAttribute('aria-label', real.muted ? 'Sound off' : 'Sound on');
+}
+$('#mute').onclick = () => { real.muted = !real.muted; save(); setMute(); if (!real.muted) audioInit(); };
+
+// ---------- dad mode ----------
+function openDad() {
+  dadOv.classList.add('on'); $('#pinErr').textContent = ''; $('#pin').value = '';
+  $('#pinF').hidden = dad; $('#dadP').hidden = !dad; $('#rstC').hidden = true;
+  setTimeout(() => (dad ? $('#dadDone') : $('#pin')).focus(), 60);
+}
+const closeDad = () => dadOv.classList.remove('on');
+let lp = 0;
+$('#title').addEventListener('pointerdown', () => { clearTimeout(lp); lp = setTimeout(openDad, 900); });
+['pointerup', 'pointerleave', 'pointercancel'].forEach(ev => $('#title').addEventListener(ev, () => clearTimeout(lp)));
+$('#title').addEventListener('contextmenu', e => e.preventDefault());
+$('#pinF').addEventListener('submit', e => {
+  e.preventDefault();
+  if ($('#pin').value.trim() === String(CONFIG.pin)) { dad = true; $('#pinF').hidden = true; $('#dadP').hidden = false; renderVault(); $('#dadDone').focus(); }
+  else { $('#pinErr').textContent = 'Wrong PIN.'; $('#pin').select(); }
+});
+$('#pday').innerHTML = Array.from({ length: CONFIG.days }, (_, i) => `<option value="${i + 1}">${dn(i + 1)} · ${esc(fmt(dayDate(i + 1)))}</option>`).join('');
+$('#pgo').onclick = () => { sand = { draws: [], redeemed: {} }; previewDay = +$('#pday').value; mode = 'play'; rot = -(TEASE * SEG + SEG / 2); setRot(rot); plaque(TEASE); closeDad(); renderAll(); };
+$('#pPrev').onclick = () => { if (!spinning && !charging) { previewDay = Math.max(1, previewDay - 1); renderAll(); } };
+$('#pNext').onclick = () => { if (!spinning && !charging) { previewDay = Math.min(CONFIG.days, previewDay + 1); renderAll(); } };
+$('#pExit').onclick = () => { if (!spinning && !charging) { sand = null; previewDay = 0; renderAll(); } };
+$('#rst').onclick = () => { $('#rstC').hidden = false; $('#rstN').focus(); };
+$('#rstN').onclick = () => { $('#rstC').hidden = true; };
+$('#rstY').onclick = () => { real.draws = []; real.redeemed = {}; save(); $('#rstC').hidden = true; closeDad(); renderAll(); };
+$('#dadDone').onclick = closeDad;
+$('#dadX').onclick = closeDad;
+$('#dadLock').onclick = () => { dad = false; closeDad(); renderVault(); };
+$('#vault').addEventListener('click', e => {
+  const b = e.target.closest('button[data-k]'); if (!b || !dad) return;
+  const st = S(), k = b.dataset.k; if (st.redeemed[k]) delete st.redeemed[k]; else st.redeemed[k] = Date.now();
+  save(); renderVault();
+});
+
+// ---------- effects ----------
+function confetti(cols) {
+  if (RM) return;
+  const c = $('#confetti'), x = c.getContext('2d'), W = c.width = innerWidth, H = c.height = innerHeight;
+  const ps = Array.from({ length: 150 }, () => ({ x: W / 2, y: H * .42, vx: (Math.random() - .5) * 18, vy: -Math.random() * 15 - 4, w: Math.random() * 7 + 5, c: cols[Math.random() * cols.length | 0], a: Math.random() * 6, va: (Math.random() - .5) * .35 }));
+  const t0 = performance.now();
+  const step = now => {
+    x.clearRect(0, 0, W, H);
+    for (const p of ps) { p.vy += .35; p.vx *= .985; p.x += p.vx; p.y += p.vy; p.a += p.va; x.save(); x.translate(p.x, p.y); x.rotate(p.a); x.fillStyle = p.c; x.fillRect(-p.w / 2, -p.w / 4, p.w, p.w / 2); x.restore(); }
+    if (now - t0 < 3500) requestAnimationFrame(step); else x.clearRect(0, 0, W, H);
+  };
+  requestAnimationFrame(step);
+}
+function snow() {
+  if (RM) return;
+  const c = $('#snow'), x = c.getContext('2d'); let W = 0, H = 0;
+  const fit = () => { W = c.width = innerWidth; H = c.height = innerHeight; }; fit(); addEventListener('resize', fit);
+  const fl = Array.from({ length: Math.min(90, Math.round(innerWidth / 12)) }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.8 + .7, s: Math.random() * .5 + .25, p: Math.random() * 6.3 }));
+  const loop = () => {
+    if (!document.hidden) {
+      x.clearRect(0, 0, W, H); x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath();
+      for (const f of fl) { f.y += f.s; f.p += .012; f.x += Math.sin(f.p) * .35; if (f.y > H + 4) { f.y = -4; f.x = Math.random() * W; } x.moveTo(f.x + f.r, f.y); x.arc(f.x, f.y, f.r, 0, 2 * Math.PI); }
+      x.fill();
+    }
+    requestAnimationFrame(loop);
+  };
+  requestAnimationFrame(loop);
+}
+
+// ---------- boot ----------
+$('#range').textContent = `${fmt(START)} to ${dn(CONFIG.days)}`;
+$('#cb').onclick = closeCard;
+document.addEventListener('keydown', e => {
+  if (e.key !== 'Escape') return;
+  if (dadOv.classList.contains('on')) closeDad(); else if ($('#ov').classList.contains('on')) closeCard();
+});
+rot = -(TEASE * SEG + SEG / 2); setRot(rot); plaque(TEASE);
+if (next() && next().type === 'reveal') mode = 'play'; // a Play spin was cut off by a reload: go straight to it
+setMute(); renderAll(); snow();
+new ResizeObserver(() => { if (!spinning) drawWheel(); }).observe(cv);
+if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => { if (!spinning) drawWheel(); });
+let lastU = unlocked();
+setInterval(() => { if (spinning || charging) return; const U = unlocked(); if (U !== lastU) { lastU = U; renderAll(); } else setBtn(); }, 20000);
+}
+</script>
+</body>
+</html>
