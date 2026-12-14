@@ -233,7 +233,7 @@ input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 1
    seed       Shuffles where the prizes sit on the wheel (any number).
    Modes      Practice (default) spins freely, can land anywhere and never counts.
               Play is the real one: opens on startDate, one spin a day, and is the only source of prizes.
-   prizes     slots = how many slices. kind: 'tease' is never landed on in Play, 'again' = bonus
+   prizes     slots = how many slices. kind: 'tease' is never landed on in Play, 'again' = re-spin
               spin, 'coal' = trade 2 in for the diamond. tier: 'silver' or 'bronze' paints that slice (top prizes).
    Spins are truly random. Once Day 1 has been spun, don't change the seed, the
    prizes or their tiers: saved spins point at slices, so moving slices changes past results. */
@@ -264,10 +264,10 @@ const CONFIG = {
     { id: 'family',   icon: '🍽️', label: 'Family',     slots: 3, name: 'Weekend lunch or dinner with family' },
     { id: 'grocery',  icon: '🛒', label: 'Groceries',  slots: 3, name: 'Groceries with Dad' },
     { id: 'movie',    icon: '🎬', label: 'Movie',      slots: 1, name: 'Movie night at home, your pick' },
-    { id: 'phone',    icon: '📱', label: '+1h phone',  slots: 3, name: 'Extended phone time (+1 hour)', note: 'One extra hour of phone time, on a day you choose.' },
-    { id: 'gf',       icon: '💕', label: 'GF day',     slots: 2, name: 'Day pass to go out with GF' },
+    { id: 'phone',    icon: '📱', label: 'Midnight',   slots: 3, name: 'Extended screen time until midnight', note: 'Screens until midnight, on a night you choose.' },
+    { id: 'nodown',   icon: '🎮', label: 'No downtime', slots: 2, name: 'No downtime for a day', note: 'Screen Time downtime is off for one whole day you choose.' },
     { id: 'chore',    icon: '🧹', label: 'Chore pass', slots: 2, name: 'Chore pass', note: 'Dad does one chore of your choice.' },
-    { id: 'again',    icon: '🔁', label: 'Spin again', slots: 3, kind: 'again', name: 'Spin again!' },
+    { id: 'again',    icon: '🔁', label: 'Re-spin',    slots: 3, kind: 'again', name: 'Re-spin' },
     { id: 'coal',     icon: '🪨', label: 'Coal',       slots: 3, kind: 'coal',  name: 'Lump of coal' }
   ]
 };
@@ -541,7 +541,7 @@ function reveal(k) {
   const x = derive()[k], d = x.d, p = x.p, slot = d.slot;
   d.seen = true; save();
   drawWheel(slot); plaque(slot); renderSide();
-  const kick = dn(d.day) + (d.bonus ? ' bonus spin' : '') + ' · ' + fmt(dayDate(d.day));
+  const kick = dn(d.day) + (d.bonus ? ' re-spin' : '') + ' · ' + fmt(dayDate(d.day));
   const done = () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); };
   if (!x.valid) {
     chime('dup');
@@ -549,7 +549,7 @@ function reveal(k) {
   }
   if (p.kind === 'again') {
     chime('win');
-    return showCard({ cls: 'gold', kicker: kick, icon: p.icon, title: p.name, note: 'The wheel owes you one. Hold Spin for your bonus spin.', btn: 'Bonus spin!', then: done });
+    return showCard({ cls: '', kicker: kick, icon: p.icon, title: p.name, note: 'No prize on this one, but the day isn\'t over. Hold Spin to go again.', btn: 'Spin again', then: done });
   }
   if (p.kind === 'coal') {
     const need = CONFIG.coalForDiamond, c = coalSeen(), made = c % need === 0;
@@ -569,7 +569,7 @@ function practiceCard(slot) {
   const p = PZ[LAYOUT[slot]], n = next();
   drawWheel(slot); plaque(slot);
   chime(p.kind === 'tease' ? 'dia' : p.kind === 'coal' ? 'coal' : 'win');
-  const how = p.kind === 'again' ? 'In Play, this gives you a bonus spin. '
+  const how = p.kind === 'again' ? 'In Play, you spin again for your prize. '
     : p.kind === 'coal' ? `In Play, ${CONFIG.coalForDiamond} lumps trade in for a ${CONFIG.diamond.name}. ` : '';
   showCard({
     cls: 'prac' + (p.tier ? ' ' + p.tier : p.kind === 'coal' ? ' coal' : ''), kicker: 'Practice spin', icon: p.icon, title: p.name,
@@ -588,7 +588,7 @@ function renderTags() {
     const label = d === CONFIG.days ? 'Christmas' : 'Day ' + d;
     let cls = 'tag' + (d === CONFIG.days ? ' xmas' : ''), e, p;
     if (wins.length) { cls += ' done'; e = wins.map(w => w.icon).join(''); p = wins.length > 1 ? wins.length + ' prizes' : wins[0].label; }
-    else if (spunAgain || d <= U) { cls += ' ready' + (nx && nx.day === d ? ' now' : ''); e = '🎁'; p = spunAgain ? 'Bonus spin' : 'Ready'; }
+    else if (spunAgain || d <= U) { cls += ' ready' + (nx && nx.day === d ? ' now' : ''); e = '🎁'; p = spunAgain ? 'Re-spin' : 'Ready'; }
     else { cls += ' locked'; e = '🔒'; p = fmt(dayDate(d)).replace(/^\w+,?\s*/, ''); }
     out.push(`<div class="${cls}"><span class="d">${label}</span><span class="e" aria-hidden="true">${e}</span><span class="p">${esc(p)}</span></div>`);
   }
@@ -602,7 +602,7 @@ function renderVault() {
   let c = 0;
   derive().forEach(({ d, k, p, valid }) => {
     if (!valid || !d.seen || p.kind === 'again') return;
-    const when = dn(d.day) + (d.bonus ? ' bonus' : '');
+    const when = dn(d.day) + (d.bonus ? ' re-spin' : '');
     if (p.kind === 'coal') {
       c++;
       rows.push({ icon: p.icon, name: p.name, meta: when + ' · ' + (c <= traded ? 'traded in for a diamond' : `${((c - 1) % need) + 1} of ${need} toward a diamond`) });
@@ -640,9 +640,9 @@ function setBtn() {
   }
   if (n) {
     const w = openDays(derive()).length;
-    label = n.type === 'reveal' ? 'Reveal ' + dn(n.day) : n.type === 'bonus' ? 'Hold for bonus spin' : n.type === 'retry' ? 'Hold to spin again' : 'Hold to spin';
+    label = n.type === 'reveal' ? 'Reveal ' + dn(n.day) : n.type === 'bonus' ? 'Hold to re-spin' : n.type === 'retry' ? 'Hold to spin again' : 'Hold to spin';
     msg = n.type === 'reveal' ? 'Your result is already locked in. Spin to see it.'
-      : n.type === 'bonus' ? `Bonus spin for ${dn(n.day)}. Hold the button, let go to spin.`
+      : n.type === 'bonus' ? `Re-spin for ${dn(n.day)}. Hold the button, let go to spin.`
       : n.type === 'retry' ? `Already won that slice. Spin again for ${dn(n.day)}.`
       : w > 1 ? `${w} spins waiting, oldest first: ${dn(n.day)}. Hold the button, let go to spin.`
       : n.day === CONFIG.days ? 'Last spin of the season. Hold the button, let go to spin. Merry Christmas!'

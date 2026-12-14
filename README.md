@@ -42,7 +42,7 @@ The page always opens in Practice. A red dot on the **Play** button means a real
 
 - **One spin a day.** Each day unlocks at midnight, local time. Missed days carry over and are spun oldest first. Leftover spins stay available after the last day.
 - **Each slice can only be won once.** Won slices are greyed out in Play. If the wheel stops on one, the card says "Already won!" and you spin again.
-- **Spin again** gives a bonus spin straight away.
+- **Re-spin** means no prize on that spin: you spin again straight away for the day's prize.
 - **Lump of coal** means no prize that day, but every two lumps are traded in for a bonus prize (a "diamond").
 - **Results are locked in when the wheel starts.** If the page is reloaded mid-spin, it reopens in Play with a **Reveal** button showing the same result.
 
@@ -86,7 +86,7 @@ Each prize in the list looks like this:
 | `name` | The full name on the prize card and in the vault |
 | `slots` | How many slices this prize gets. The wheel is designed for 60 in total |
 | `note` | Optional. An extra line on the prize card |
-| `kind` | Optional. `'cash'` prints the label in large lettering with no icon. `'again'` is a bonus spin. `'coal'` counts toward the diamond. `'tease'` is a display-only gold slice: Practice can land on it, Play never does |
+| `kind` | Optional. `'cash'` prints the label in large lettering with no icon. `'again'` is a re-spin. `'coal'` counts toward the diamond. `'tease'` is a display-only gold slice: Practice can land on it, Play never does |
 | `tier` | Optional. `'silver'` or `'bronze'` colours the slice and its prize card, to mark the top prizes |
 
 > **Finish customizing before Day 1.** Saved spins point at slice positions. If you change `seed`, `prizes` or `tier` after spins have been made, past results change too.
