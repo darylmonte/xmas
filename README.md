@@ -96,7 +96,7 @@ Each prize in the list looks like this:
 - **Progress is saved in the browser** (`localStorage`) on the device that opens the page. Use the same device and browser every day. Private or incognito windows don't keep progress, and clearing site data erases it.
 - **The PIN only keeps honest people out.** Anyone who views the page source can read the PIN and the prize list. Change the PIN from its default before you share the link.
 - **Spins are random.** The wheel's layout is fixed by `seed`, but every result is a fresh random spin.
-- **Reduced motion is respected.** If the device asks for less motion, there's no snow or confetti and spins are shorter.
+- **Reduced motion is respected.** If the device asks for less motion, there's no snow or confetti. The wheel still spins in full, since how hard you spin is part of the game.
 - **Fonts** come from Google Fonts. Without a connection, the page falls back to system fonts.
 
 ## Built with

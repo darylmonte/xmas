@@ -448,7 +448,7 @@ function animate(end, dur, done) {
   const start = rot, t0 = performance.now();
   let last = idxAt(rot);
   const frame = now => {
-    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 4);
+    const t = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - t, 3); // ease-out: fast start, a long slow crawl past the last few slices
     rot = start + (end - start) * e; setRot(rot);
     const f = mod(-rot, 360) / SEG % 1;
     ptr.style.rotate = (f < .35 ? -22 * (.35 - f) / .35 : 0) + 'deg'; // a pin pushes the flapper, then it snaps back
@@ -459,7 +459,9 @@ function animate(end, dur, done) {
   requestAnimationFrame(frame);
 }
 
-// p = power from the meter, 0..1. More power = more turns and a longer spin.
+// p = power from the meter, 0..1. More power = more turns and a longer spin: about 6 turns in 9s at the
+// lowest, 33 turns in 25s at full. This holds even with reduced motion on, because the spin is the game.
+const turnsFor = p => 5 + 28 * p, msFor = p => 8000 + 17000 * p;
 // Where it stops comes from that power: a few milliseconds on the meter moves it whole slices.
 // Practice spins land anywhere (even the $100) and are never saved. Play spins follow the rules and are saved.
 function go(p) {
@@ -470,27 +472,23 @@ function go(p) {
   const st = S();
   let k, end, slot;
   if (n.type === 'practice') {
-    end = rot + (2.5 + 7.5 * p) * 360 + Math.random() * SEG;
+    end = rot + turnsFor(p) * 360 + Math.random() * SEG;
     slot = idxAt(end);
-    let dur = 4200 + 4800 * p;
-    if (RM) { end = rot + 360 + mod(end - rot, 360); dur = 1600; }
-    return animate(end, dur, () => practiceCard(slot));
+    return animate(end, msFor(p), () => practiceCard(slot));
   }
   if (n.type === 'reveal') { // already decided (page was reloaded mid-spin): just show it
     k = n.k; slot = st.draws[k].slot;
-    const base = rot + (2 + Math.round(6 * p)) * 360, target = -(slot * SEG + SEG * (.2 + Math.random() * .6));
+    const base = rot + Math.round(turnsFor(p)) * 360, target = -(slot * SEG + SEG * (.2 + Math.random() * .6));
     end = base + mod(target - base, 360);
   } else {
-    end = rot + (2.5 + 7.5 * p) * 360 + Math.random() * SEG;
+    end = rot + turnsFor(p) * 360 + Math.random() * SEG;
     slot = idxAt(end);
     // Never stops on the $100: that spin runs on to a random other slice, so the other 59 keep equal odds.
     if (slot === TEASE) { end += (1 + Math.floor(Math.random() * (N - 1))) * SEG; slot = idxAt(end); }
     k = st.draws.length;
     st.draws.push({ day: n.day, bonus: n.bonus, slot, at: Date.now(), seen: false }); save();
   }
-  let dur = 4200 + 4800 * p;
-  if (RM) { end = rot + 360 + mod(end - rot, 360); dur = 1600; }
-  animate(end, dur, () => reveal(k));
+  animate(end, msFor(p), () => reveal(k));
 }
 
 // ---------- hold-to-spin power meter ----------
@@ -637,7 +635,7 @@ function setBtn() {
   if (prac()) {
     b.textContent = 'Hold to practice'; b.disabled = hub.disabled = false; meter.classList.remove('off');
     $('#status').textContent = n ? `Practice doesn't count. Your real spin for ${dn(n.day)} is waiting in Play.`
-      : `Practice can land anywhere, even the ${PZ[LAYOUT[TEASE]].label}. It doesn't count.`;
+      : `Practice doesn't count.`;
     return;
   }
   if (n) {
