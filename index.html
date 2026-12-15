@@ -90,6 +90,15 @@ h2{font:400 20px/1.1 Bungee,sans-serif;margin:0;color:var(--cream)}
 .vault .e{font-size:26px;width:36px;text-align:center;line-height:1}
 .vault .n{font-weight:600}
 .vault .m{font-size:13px;color:var(--mute)}
+.prizes{grid-column:1/-1}
+.plist{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:6px}
+.plist li{display:grid;grid-template-columns:28px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 10px;border-radius:10px;background:rgba(255,255,255,.05);border-left:3px solid transparent}
+.plist .e{font-size:20px;text-align:center;line-height:1}
+.plist .n{font-weight:600;font-size:14px;line-height:1.25}
+.plist .m{font-size:12px;color:var(--mute);line-height:1.3}
+.plist .c{font-size:13px;color:var(--mute);white-space:nowrap;font-variant-numeric:tabular-nums}
+.plist li.gold{border-left-color:#ffd862}.plist li.silver{border-left-color:#d9dfe6}.plist li.bronze{border-left-color:#e09a62}
+.plist li.out{opacity:.45}.plist li.out .n{text-decoration:line-through}
 .chip{font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap;background:#24594a;color:var(--cream);border:0}
 .chip.ok{background:var(--gold);color:#3a2706}
 button.chip{min-height:44px;border:1px solid var(--gold);cursor:pointer}
@@ -184,6 +193,10 @@ input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 1
         <ul class="vault" id="vault"></ul>
       </section>
     </aside>
+    <section class="panel prizes" aria-labelledby="plistT">
+      <div class="ph"><h2 id="plistT">What's on the wheel</h2><span id="plistS"></span></div>
+      <ul class="plist" id="plist"></ul>
+    </section>
   </main>
 </div>
 
@@ -655,7 +668,22 @@ function setBtn() {
   b.textContent = label; b.disabled = hub.disabled = !n; $('#status').textContent = msg;
   meter.classList.toggle('off', !n);
 }
-function renderSide() { renderTags(); renderVault(); }
+// Every prize on the wheel, top prizes first, with how many of its slices are still to be won.
+function renderPrizes() {
+  const won = {};
+  derive().forEach(x => { if (x.valid && x.d.seen) { const id = LAYOUT[x.d.slot]; won[id] = (won[id] || 0) + 1; } });
+  const rank = p => ({ gold: 0, silver: 1, bronze: 2 })[p.tier] ?? 3;
+  const extra = { again: 'No prize, spin again', coal: `${CONFIG.coalForDiamond} lumps make a ${CONFIG.diamond.name}` };
+  $('#plist').innerHTML = CONFIG.prizes.slice().sort((a, b) => rank(a) - rank(b)).map(p => {
+    const w = won[p.id] || 0, left = p.slots - w;
+    const count = !w ? '×' + p.slots : left ? `${left} of ${p.slots} left` : 'All won';
+    const meta = extra[p.kind] ? `<div class="m">${esc(extra[p.kind])}</div>` : '';
+    return `<li class="${p.tier || ''}${left ? '' : ' out'}"><span class="e" aria-hidden="true">${p.icon}</span><div><div class="n">${esc(p.name)}</div>${meta}</div><span class="c">${count}</span></li>`;
+  }).join('');
+  const total = Object.values(won).reduce((a, b) => a + b, 0);
+  $('#plistS').textContent = N + ' slices' + (total ? ` · ${total} won` : '');
+}
+function renderSide() { renderTags(); renderVault(); renderPrizes(); }
 function setMode(m) {
   if (spinning || charging || m === mode) return;
   mode = m; renderAll();

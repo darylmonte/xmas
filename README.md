@@ -46,7 +46,7 @@ The page always opens in Practice. A red dot on the **Play** button means a real
 - **Lump of coal** means no prize that day, but every two lumps are traded in for a bonus prize (a "diamond").
 - **Results are locked in when the wheel starts.** If the page is reloaded mid-spin, it reopens in Play with a **Reveal** button showing the same result.
 
-Every prize won in Play goes into the **Prize vault**, along with the day it was won. The **12 gift tags** show each day as locked, ready or won.
+Every prize won in Play goes into the **Prize vault**, along with the day it was won. The **12 gift tags** show each day as locked, ready or won. **What's on the wheel** lists every prize and how many of its slices are still to be won.
 
 ## Dad mode (parent controls)
 
