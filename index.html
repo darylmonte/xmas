@@ -112,6 +112,11 @@ button.chip{min-height:44px;border:1px solid var(--gold);cursor:pointer}
 .ov.on{display:grid}
 .card{position:relative;width:min(440px,100%);background:var(--cream);color:#1b2b24;border:6px solid var(--red);border-radius:22px;padding:26px 22px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
+.z.hit,.z.miss{display:inline-block;padding:5px 14px;border-radius:999px;font-weight:800;font-size:16px;line-height:1.3}
+.z.hit{background:#1fdc6a;color:#06281a}
+.z.miss{background:#f2b632;color:#3a2400}
+.card .z{margin-top:10px}
+.card .z[hidden]{display:none}
 .card .k{font-size:14px;font-weight:800;color:var(--red2)}
 .card .big{font-size:76px;line-height:1.1;margin-top:6px}
 .card h3{font:400 clamp(24px,6vw,32px)/1.1 Bungee,sans-serif;margin:10px 0 8px;color:var(--red2);text-wrap:balance}
@@ -208,7 +213,7 @@ input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 1
 
 <div class="ov" id="ov" role="dialog" aria-modal="true" aria-labelledby="ct">
   <div class="card" id="card">
-    <div class="k" id="ck"></div>
+    <div class="k" id="ck"></div><div class="z" id="cz" hidden></div>
     <div class="big" id="ci" aria-hidden="true"></div>
     <h3 id="ct"></h3>
     <p id="cn"></p>
@@ -265,6 +270,7 @@ const CONFIG = {
   seed: 20261747,
   coalForDiamond: 2,
   perfect: [0.475, 0.525],
+  bonusExtra: { name: '$100 cash', label: '$100', icon: '💰' }, // comes with the bonus spin's prize
   diamond: { name: '$25 diamond', icon: '💎', note: 'Two lumps of coal, pressed into a diamond.' },
   prizes: [
     { id: 'grand',    icon: '💰', label: '$100',       slots: 1, kind: 'tease', name: '$100 Grand Prize' },
@@ -524,7 +530,7 @@ function go(p) {
 
 // ---------- hold-to-spin power meter ----------
 const meter = $('#meter'), fill = $('#fill');
-let chT0 = 0, power = 0;
+let chT0 = 0, power = 0, verdict = ''; // verdict = how the last release compared with the green zone (shown in Practice)
 const setFill = p => { fill.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(2)}% 0 0)`; $('#needle').style.left = p * 100 + '%'; $('#needle').hidden = !p; meter.classList.toggle('hit', inZone(p)); };
 $('#zone').style.left = CONFIG.perfect[0] * 100 + '%'; $('#zone').style.width = (CONFIG.perfect[1] - CONFIG.perfect[0]) * 100 + '%'; setFill(0);
 function startCharge() {
@@ -543,6 +549,8 @@ function release() {
   if (!charging) return;
   charging = false; $('#spin').classList.remove('held');
   const x = (performance.now() - chT0) / 900; power = 1 - Math.abs((x % 2) - 1); setFill(power);
+  const off = Math.max(CONFIG.perfect[0] - power, power - CONFIG.perfect[1]); // how far outside the zone; before the middle of a rise or fall = early
+  verdict = off <= 0 ? 'In the green zone!' : `${off < .08 ? 'So close! Just' : 'Missed the green zone: too'} ${off < .08 ? 'a bit ' : ''}${x % 1 < .5 ? 'early' : 'late'}`;
   go(power);
   if (!spinning) { setFill(0); setBtn(); }
 }
@@ -565,6 +573,7 @@ const dadOv = $('#dad');
 let cardThen = null;
 function showCard(o) {
   $('#card').className = 'card ' + (o.cls || '');
+  $('#cz').hidden = !o.zone; $('#cz').className = 'z ' + (perfNow ? 'hit' : 'miss'); $('#cz').textContent = o.zone || '';
   $('#ck').textContent = o.kicker; $('#ci').textContent = o.icon; $('#ct').textContent = o.title; $('#cn').textContent = o.note; $('#cb').textContent = o.btn;
   cardThen = o.then; $('#ov').classList.add('on'); setTimeout(() => $('#cb').focus(), 60);
 }
@@ -577,26 +586,28 @@ function reveal(k) {
   const owes = owesExtra(d.day) && !d.extra; // perfect release: a bonus spin is still to come
   const later = owes ? ' Your perfect release still counts: the bonus spin comes after this.' : '', plus = owes ? ' And your perfect release wins you a bonus spin!' : '';
   const done = () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); };
+  const X = x.valid && d.extra ? CONFIG.bonusExtra : null; // the bonus spin pays this on top of wherever it lands
+  const icon = (X ? X.icon : '') + p.icon, title = (X ? X.label + ' + ' : '') + p.name, gold = ['#ffd862', '#fff4c2', '#f2b632', '#cf1431'];
   if (!x.valid) {
     chime('dup');
     return showCard({ cls: 'dup', kicker: kick, icon: p.icon, title: 'Already won!', note: `That ${p.name} slice was won on an earlier spin, so it doesn't count. Spin again.${later}`, btn: 'Spin again', then: done });
   }
   if (p.kind === 'again') {
-    chime('win');
-    return showCard({ cls: '', kicker: kick, icon: p.icon, title: p.name, note: 'No prize on this one, but the day isn\'t over. Hold Spin to go again.' + later, btn: 'Spin again', then: done });
+    chime('win'); if (X) confetti(gold);
+    return showCard({ cls: X ? 'gold' : '', kicker: kick, icon, title, note: (X ? `The ${X.name} is yours. Show Dad to redeem it. And the day isn't over: hold Spin to go again.` : 'No prize on this one, but the day isn\'t over. Hold Spin to go again.') + later, btn: 'Spin again', then: done });
   }
   if (p.kind === 'coal') {
     const need = CONFIG.coalForDiamond, c = coalSeen(), made = c % need === 0;
-    chime('coal');
+    chime(X ? 'win' : 'coal'); if (X) confetti(gold);
     return showCard({
-      cls: 'coal', kicker: kick, icon: p.icon, title: p.name,
-      note: made ? `That's ${need} lumps of coal. And pressure makes diamonds…` : `Nothing today. But collect ${need} lumps and trade them in for a ${CONFIG.diamond.name}. You have ${c % need} of ${need}.${plus}`,
-      btn: made ? 'Squeeze them' : owes ? 'Bonus spin' : 'Fine…',
+      cls: X ? 'gold' : 'coal', kicker: kick, icon, title,
+      note: (X ? `The ${X.name} is yours. Show Dad to redeem it. ` : '') + (made ? `That's ${need} lumps of coal. And pressure makes diamonds…` : `${X ? 'As for the coal,' : 'Nothing today. But'} collect ${need} lumps and trade them in for a ${CONFIG.diamond.name}. You have ${c % need} of ${need}.${plus}`),
+      btn: made ? 'Squeeze them' : owes ? 'Bonus spin' : X ? 'Nice!' : 'Fine…',
       then: made ? () => { chime('dia'); confetti(['#7fd3ff', '#ffffff', '#b8ecff', '#3aa0d8']); showCard({ cls: 'dia', kicker: 'Coal trade-in', icon: CONFIG.diamond.icon, title: CONFIG.diamond.name, note: CONFIG.diamond.note + ' Show Dad to redeem it.' + plus, btn: owes ? 'Bonus spin' : 'Shine on', then: done }); } : done
     });
   }
-  chime('win'); confetti(TIER_CONFETTI[p.tier] || ['#cf1431', '#f6ecd9', '#f2b632', '#1f7a4f']);
-  showCard({ cls: p.tier || '', kicker: kick, icon: p.icon, title: p.name, note: (p.note ? p.note + ' ' : '') + 'Show Dad to redeem it.' + plus, btn: owes ? 'Bonus spin' : 'Nice!', then: done });
+  chime('win'); if (X) setTimeout(chime, 450, 'dia'); confetti(X ? gold : TIER_CONFETTI[p.tier] || ['#cf1431', '#f6ecd9', '#f2b632', '#1f7a4f']);
+  showCard({ cls: X ? 'gold' : p.tier || '', kicker: kick, icon, title, note: (p.note ? p.note + ' ' : '') + `Show Dad to redeem ${X ? 'both' : 'it'}.` + plus, btn: owes ? 'Bonus spin' : 'Nice!', then: done });
 }
 
 function practiceCard(slot) {
@@ -606,7 +617,7 @@ function practiceCard(slot) {
   const how = p.kind === 'again' ? 'In Play, you spin again for your prize. '
     : p.kind === 'coal' ? `In Play, ${CONFIG.coalForDiamond} lumps trade in for a ${CONFIG.diamond.name}. ` : '';
   showCard({
-    cls: 'prac' + (p.tier ? ' ' + p.tier : p.kind === 'coal' ? ' coal' : ''), kicker: 'Practice spin', icon: p.icon, title: p.name,
+    cls: 'prac' + (p.tier ? ' ' + p.tier : p.kind === 'coal' ? ' coal' : ''), kicker: 'Practice spin', zone: (perfNow ? '✓ ' : '✗ ') + verdict, icon: p.icon, title: p.name,
     note: (perfNow ? 'Perfect release! In Play, that wins a bonus spin. ' : '') + how + "Practice doesn't count." + (n ? ` Your real spin for ${dn(n.day)} is waiting in Play.` : ''),
     btn: 'OK', then: () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); }
   });
@@ -617,7 +628,7 @@ function renderTags() {
   const inf = derive(), U = unlocked(), nx = next(), out = [];
   for (let d = 1; d <= CONFIG.days; d++) {
     const mine = inf.filter(x => x.valid && x.d.seen && x.d.day === d);
-    const wins = mine.filter(x => x.p.kind !== 'again').map(x => x.p);
+    const wins = mine.flatMap(x => [...(x.d.extra ? [CONFIG.bonusExtra] : []), ...(x.p.kind !== 'again' ? [x.p] : [])]);
     const spunAgain = mine.some(x => x.p.kind === 'again');
     const label = d === CONFIG.days ? 'Christmas' : 'Day ' + d;
     let cls = 'tag' + (d === CONFIG.days ? ' xmas' : ''), e, p;
@@ -635,8 +646,10 @@ function renderVault() {
   const traded = Math.floor(coalSeen() / need) * need;
   let c = 0;
   derive().forEach(({ d, k, p, valid }) => {
-    if (!valid || !d.seen || p.kind === 'again') return;
+    if (!valid || !d.seen) return;
     const when = dn(d.day) + (d.extra ? ' bonus' : d.bonus ? ' re-spin' : '');
+    if (d.extra) rows.push({ key: 'x' + k, icon: CONFIG.bonusExtra.icon, name: CONFIG.bonusExtra.name, meta: when });
+    if (p.kind === 'again') return;
     if (p.kind === 'coal') {
       c++;
       rows.push({ icon: p.icon, name: p.name, meta: when + ' · ' + (c <= traded ? 'traded in for a diamond' : `${((c - 1) % need) + 1} of ${need} toward a diamond`) });
@@ -661,7 +674,8 @@ function renderVault() {
 function setBtn() {
   const b = $('#spin'), hub = $('#hub');
   b.classList.toggle('prac', prac());
-  if (spinning) { b.textContent = 'Spinning…'; $('#status').textContent = perfNow ? (prac() ? 'Perfect release!' : 'Perfect release! You\'ve won a bonus spin.') : prac() ? 'Practice spin…' : 'Good luck!'; b.disabled = hub.disabled = true; meter.classList.remove('off'); return; }
+  $('#status').className = 'status' + (spinning && prac() ? perfNow ? ' z hit' : ' z miss' : '');
+  if (spinning) { b.textContent = 'Spinning…'; $('#status').textContent = prac() ? (perfNow ? '✓ ' : '✗ ') + verdict : perfNow ? 'Perfect release! You\'ve won a bonus spin.' : 'Good luck!'; b.disabled = hub.disabled = true; meter.classList.remove('off'); return; }
   if (charging) return;
   const n = next(), U = unlocked();
   $('#playDot').hidden = !n; $('#mPlay').setAttribute('aria-label', n ? 'Play, a spin is ready' : 'Play');
