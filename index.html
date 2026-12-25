@@ -62,11 +62,11 @@ h1{font:400 clamp(28px,4.6vw,48px)/1.05 Bungee,Impact,"Arial Black",sans-serif;m
 .meter .bar{position:relative;flex:1;height:18px;border-radius:999px;background:#08291e;border:2px solid var(--brass);overflow:hidden}
 .meter .bar::after{content:"";position:absolute;inset:0;background:repeating-linear-gradient(90deg,transparent 0 calc(10% - 1px),rgba(0,0,0,.28) calc(10% - 1px) 10%)}
 .meter .fill{position:absolute;inset:0;background:linear-gradient(90deg,#1f7a4f,#f2b632 55%,#cf1431);clip-path:inset(0 100% 0 0)}
-.meter .zone{position:absolute;top:0;bottom:0;right:0;background:#ffd862;opacity:.55}
-.meter .star{font-size:20px;line-height:1;color:#ffd862;opacity:.4}
-.meter.hit .zone,.meter.hit .star{opacity:1}
-.meter.hit .bar{border-color:#ffd862;box-shadow:0 0 0 3px rgba(255,216,98,.45)}
-.meter.nop .zone,.meter.nop .star{visibility:hidden}
+.meter .zone{position:absolute;top:0;bottom:0;background:#1fdc6a;border:solid #eafff1;border-width:0 1px}
+.meter .needle{position:absolute;top:0;bottom:0;left:0;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 3px #000;z-index:1}
+.meter.hit .zone{background:#5dff9b}
+.meter.hit .bar{border-color:#5dff9b;box-shadow:0 0 0 4px rgba(93,255,155,.45)}
+.meter.nop .zone{visibility:hidden}
 .meter.nop.hit .bar{border-color:var(--brass);box-shadow:none}
 .spin{min-height:56px;padding:12px 30px;border-radius:999px;border:0;background:var(--red);color:var(--cream);font:400 clamp(17px,2.2vw,21px)/1.1 Bungee,sans-serif;box-shadow:0 4px 0 var(--red2),0 10px 22px rgba(0,0,0,.35);cursor:pointer}
 .spin.held{translate:0 3px;box-shadow:0 1px 0 var(--red2)}
@@ -184,7 +184,7 @@ input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 1
         <svg class="pointer" id="ptr" viewBox="0 0 40 56" aria-hidden="true"><path d="M20 54 L6.5 20 A15 15 0 1 1 33.5 20 Z" fill="#cf1431" stroke="#6f4c12" stroke-width="3" stroke-linejoin="round"/><circle cx="20" cy="15" r="5" fill="#ffe29a" stroke="#6f4c12" stroke-width="2"/></svg>
         <button class="hub" id="hub" aria-label="Hold to spin the wheel">Spin</button>
       </div>
-      <div class="meter off" id="meter" aria-hidden="true"><span class="lab">Power</span><div class="bar"><div class="fill" id="fill"></div><div class="zone" id="zone"></div></div><span class="star">★</span></div>
+      <div class="meter off" id="meter" aria-hidden="true"><span class="lab">Power</span><div class="bar"><div class="fill" id="fill"></div><div class="zone" id="zone"></div><div class="needle" id="needle"></div></div></div>
       <button class="spin" id="spin">Hold to spin</button>
       <p class="status" id="status" aria-live="polite"></p>
     </section>
@@ -254,7 +254,8 @@ input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 1
               Play is the real one: opens on startDate, one spin a day, and is the only source of prizes.
    prizes     slots = how many slices. kind: 'tease' is never landed on in Play, 'again' = re-spin
               spin, 'coal' = trade 2 in for the diamond. tier: 'silver' or 'bronze' paints that slice (top prizes).
-   perfect    Power needed for a bonus spin in Play (0.95 = the top 5% of the meter). One a day. Lower = easier.
+   perfect    The green zone on the power meter, from and to (0.475 to 0.525 = the middle 5%). Letting go inside it
+              wins a bonus spin in Play, one a day. Wider = easier.
    Spins are truly random. Once Day 1 has been spun, don't change the seed, the
    prizes or their tiers: saved spins point at slices, so moving slices changes past results. */
 const CONFIG = {
@@ -263,7 +264,7 @@ const CONFIG = {
   pin: '1225',
   seed: 20261747,
   coalForDiamond: 2,
-  perfect: 0.95,
+  perfect: [0.475, 0.525],
   diamond: { name: '$25 diamond', icon: '💎', note: 'Two lumps of coal, pressed into a diamond.' },
   prizes: [
     { id: 'grand',    icon: '💰', label: '$100',       slots: 1, kind: 'tease', name: '$100 Grand Prize' },
@@ -340,7 +341,7 @@ const until = t => { const m = Math.max(1, Math.ceil((t - Date.now()) / 6e4)), d
 
 // ---------- state ----------
 // Each spin is saved as { day, bonus, slot, at, seen, perf, extra } the moment it's launched, before the wheel moves.
-// bonus = a re-spin, perf = let go at perfect power, extra = the bonus spin that earned. Older saves have no perf or extra.
+// bonus = a re-spin, perf = let go in the green zone, extra = the bonus spin that earned. Older saves have no perf or extra.
 function load() {
   try {
     const s = JSON.parse(localStorage.getItem(KEY) || 'null');
@@ -371,7 +372,8 @@ function unlocked() {
   return Math.max(0, Math.min(CONFIG.days, Math.round((t - START) / 864e5) + 1));
 }
 const openDays = inf => { const out = []; for (let d = 1; d <= unlocked(); d++) if (!inf.some(x => x.valid && !x.d.bonus && !x.d.extra && x.d.day === d)) out.push(d); return out; };
-// Perfect power earns one bonus spin a day, taken once that day's own prize is settled. The bonus spin can't earn another.
+const inZone = p => p >= CONFIG.perfect[0] && p <= CONFIG.perfect[1];
+// A perfect release (in the green zone) earns one bonus spin a day, taken once that day's own prize is settled. The bonus spin can't earn another.
 const canPerf = n => n.type !== 'reveal' && !n.extra && !S().draws.some(d => d.day === n.day && (d.perf || d.extra));
 const owesExtra = day => S().draws.some(d => d.perf && d.day === day) && !derive().some(x => x.valid && x.d.extra && x.d.day === day);
 function next() {
@@ -488,15 +490,15 @@ function animate(end, dur, done) {
 // p = power from the meter, 0..1. More power = more turns and a longer spin: about 6 turns in 9s at the
 // lowest, 33 turns in 25s at full. This holds even with reduced motion on, because the spin is the game.
 const turnsFor = p => 5 + 28 * p, msFor = p => 8000 + 17000 * p;
-// Where it stops is random all the way round (the * 360), so aiming for perfect power doesn't favour any slice.
+// Where it stops is random all the way round (the * 360), so aiming for the green zone doesn't favour any slice.
 // Practice spins land anywhere (even the $100) and are never saved. Play spins follow the rules and are saved.
-let perfNow = false; // this spin was let go at perfect power (and that counts)
+let perfNow = false; // this spin was let go in the green zone (and that counts)
 function go(p) {
   if (spinning || $('#ov').classList.contains('on')) return;
   const n = prac() ? { type: 'practice' } : next(); if (!n) return;
   audioInit();
   p = Math.min(1, Math.max(.05, p));
-  perfNow = p >= CONFIG.perfect && (prac() || canPerf(n));
+  perfNow = inZone(p) && (prac() || canPerf(n));
   if (perfNow) chime('dia');
   const st = S();
   let k, end, slot;
@@ -523,8 +525,8 @@ function go(p) {
 // ---------- hold-to-spin power meter ----------
 const meter = $('#meter'), fill = $('#fill');
 let chT0 = 0, power = 0;
-const setFill = p => { fill.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(2)}% 0 0)`; meter.classList.toggle('hit', p >= CONFIG.perfect); };
-$('#zone').style.width = (100 - CONFIG.perfect * 100) + '%';
+const setFill = p => { fill.style.clipPath = `inset(0 ${(100 - p * 100).toFixed(2)}% 0 0)`; $('#needle').style.left = p * 100 + '%'; $('#needle').hidden = !p; meter.classList.toggle('hit', inZone(p)); };
+$('#zone').style.left = CONFIG.perfect[0] * 100 + '%'; $('#zone').style.width = (CONFIG.perfect[1] - CONFIG.perfect[0]) * 100 + '%'; setFill(0);
 function startCharge() {
   if (charging || spinning || $('#ov').classList.contains('on') || dadOv.classList.contains('on') || (!prac() && !next())) return;
   audioInit();
@@ -572,8 +574,8 @@ function reveal(k) {
   d.seen = true; save();
   drawWheel(slot); plaque(slot); renderSide();
   const kick = dn(d.day) + (d.extra ? ' bonus' : d.bonus ? ' re-spin' : '') + ' · ' + fmt(dayDate(d.day));
-  const owes = owesExtra(d.day) && !d.extra; // perfect power: a bonus spin is still to come
-  const later = owes ? ' Your perfect power still counts: the bonus spin comes after this.' : '', plus = owes ? ' And perfect power wins you a bonus spin!' : '';
+  const owes = owesExtra(d.day) && !d.extra; // perfect release: a bonus spin is still to come
+  const later = owes ? ' Your perfect release still counts: the bonus spin comes after this.' : '', plus = owes ? ' And your perfect release wins you a bonus spin!' : '';
   const done = () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); };
   if (!x.valid) {
     chime('dup');
@@ -605,7 +607,7 @@ function practiceCard(slot) {
     : p.kind === 'coal' ? `In Play, ${CONFIG.coalForDiamond} lumps trade in for a ${CONFIG.diamond.name}. ` : '';
   showCard({
     cls: 'prac' + (p.tier ? ' ' + p.tier : p.kind === 'coal' ? ' coal' : ''), kicker: 'Practice spin', icon: p.icon, title: p.name,
-    note: (perfNow ? 'Perfect power! In Play, that wins a bonus spin. ' : '') + how + "Practice doesn't count." + (n ? ` Your real spin for ${dn(n.day)} is waiting in Play.` : ''),
+    note: (perfNow ? 'Perfect release! In Play, that wins a bonus spin. ' : '') + how + "Practice doesn't count." + (n ? ` Your real spin for ${dn(n.day)} is waiting in Play.` : ''),
     btn: 'OK', then: () => { setFill(0); drawWheel(); setBtn(); $('#spin').focus(); }
   });
 }
@@ -659,7 +661,7 @@ function renderVault() {
 function setBtn() {
   const b = $('#spin'), hub = $('#hub');
   b.classList.toggle('prac', prac());
-  if (spinning) { b.textContent = 'Spinning…'; $('#status').textContent = perfNow ? (prac() ? 'Perfect power!' : 'Perfect power! You\'ve won a bonus spin.') : prac() ? 'Practice spin…' : 'Good luck!'; b.disabled = hub.disabled = true; meter.classList.remove('off'); return; }
+  if (spinning) { b.textContent = 'Spinning…'; $('#status').textContent = perfNow ? (prac() ? 'Perfect release!' : 'Perfect release! You\'ve won a bonus spin.') : prac() ? 'Practice spin…' : 'Good luck!'; b.disabled = hub.disabled = true; meter.classList.remove('off'); return; }
   if (charging) return;
   const n = next(), U = unlocked();
   $('#playDot').hidden = !n; $('#mPlay').setAttribute('aria-label', n ? 'Play, a spin is ready' : 'Play');
@@ -676,12 +678,12 @@ function setBtn() {
     label = n.type === 'reveal' ? 'Reveal ' + dn(n.day) : n.type === 'bonus' ? 'Hold to re-spin' : n.type === 'extra' ? 'Hold for bonus spin' : n.type === 'retry' ? 'Hold to spin again' : 'Hold to spin';
     msg = n.type === 'reveal' ? 'Your result is already locked in. Spin to see it.'
       : n.type === 'bonus' ? `Re-spin for ${dn(n.day)}. Hold the button, let go to spin.`
-      : n.type === 'extra' ? `Perfect power! Here's your bonus spin for ${dn(n.day)}. Hold the button, let go to spin.`
+      : n.type === 'extra' ? `Perfect release! Here's your bonus spin for ${dn(n.day)}. Hold the button, let go to spin.`
       : n.type === 'retry' ? `Already won that slice. Spin again for ${n.extra ? 'your bonus prize' : dn(n.day)}.`
       : w > 1 ? `${w} spins waiting, oldest first: ${dn(n.day)}. Hold the button, let go to spin.`
       : n.day === CONFIG.days ? 'Last spin of the season. Hold the button, let go to spin. Merry Christmas!'
       : `${dn(n.day)} is ready. Hold the button, let go to spin.`;
-    if (canPerf(n)) msg += ' Let go right at the ★ to win a bonus spin.';
+    if (canPerf(n)) msg += ' Let go in the green zone to win a bonus spin.';
   } else if (U < CONFIG.days) {
     const t = dayDate(U + 1);
     label = U ? 'Come back tomorrow' : 'Opens ' + fmt(t);

@@ -43,7 +43,7 @@ The page always opens in Practice. A red dot on the **Play** button means a real
 - **One spin a day.** Each day unlocks at midnight, local time. Missed days carry over and are spun oldest first. Leftover spins stay available after the last day.
 - **Each slice can only be won once.** Won slices are greyed out in Play. If the wheel stops on one, the card says "Already won!" and you spin again.
 - **Re-spin** means no prize on that spin: you spin again straight away for the day's prize.
-- **Perfect power wins a bonus spin.** Let go right at the ★ at the top of the power meter, and you spin again for a second prize that day. It works once a day, and the bonus spin can't win another. Practice shows when you hit it, so you can work on your timing.
+- **A perfect release wins a bonus spin.** Let go while the power meter is in the green zone in the middle, and you spin again for a second prize that day. It works once a day, and the bonus spin can't win another. Practice shows when you hit it, so you can work on your timing.
 - **Lump of coal** means no prize that day, but every two lumps are traded in for a bonus prize (a "diamond").
 - **Results are locked in when the wheel starts.** If the page is reloaded mid-spin, it reopens in Play with a **Reveal** button showing the same result.
 
@@ -70,7 +70,7 @@ All settings live in the `CONFIG` block near the top of the `<script>` in `index
 | `pin` | The Dad mode PIN |
 | `seed` | Any number. It decides where each prize sits on the wheel |
 | `coalForDiamond` | How many lumps of coal trade in for the diamond |
-| `perfect` | How much power counts as perfect. `0.95` is the top 5% of the meter. Lower is easier |
+| `perfect` | Where the green zone starts and ends on the power meter. `[0.475, 0.525]` is the middle 5%. Wider is easier |
 | `diamond` | The name, icon and note for the coal trade-in prize |
 | `prizes` | The prize list (see below) |
 
