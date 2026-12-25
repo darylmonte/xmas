@@ -108,7 +108,7 @@ h2{font:400 20px/1.1 Bungee,sans-serif;margin:0;color:var(--cream)}
 .chip{font-size:13px;font-weight:600;padding:5px 11px;border-radius:999px;white-space:nowrap;background:#24594a;color:var(--cream);border:0}
 .chip.ok{background:var(--gold);color:#3a2706}
 button.chip{min-height:44px;border:1px solid var(--gold);cursor:pointer}
-.ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:rgba(3,20,14,.76)}
+.ov{position:fixed;inset:0;z-index:30;display:none;place-items:center;padding:16px;background:rgba(3,20,14,.76);overflow-y:auto;overscroll-behavior:contain}
 .ov.on{display:grid}
 .card{position:relative;width:min(440px,100%);background:var(--cream);color:#1b2b24;border:6px solid var(--red);border-radius:22px;padding:26px 22px 22px;text-align:center;box-shadow:0 18px 50px rgba(0,0,0,.5);animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
 @keyframes pop{from{transform:scale(.8);opacity:0}}
@@ -236,7 +236,14 @@ input,select{font:16px Outfit,system-ui,sans-serif;min-height:44px;padding:8px 1
       <div class="row"><label for="pday">Preview</label><select id="pday"></select><button class="btn" id="pgo">Start preview</button></div>
       <p>See Play mode as it will look on any day. Nothing in a preview is saved, and his real spins are untouched.</p>
       <hr class="sep">
-      <div class="row"><button class="btn warn" id="rst">Erase all spins…</button></div>
+      <div id="undoR">
+        <div class="row"><button class="btn" id="undo">Undo last spin…</button></div>
+        <div id="undoC" hidden>
+          <p id="undoT"></p>
+          <div class="row"><button class="btn warn" id="undoY">Yes, undo it</button><button class="btn" id="undoN">Cancel</button></div>
+        </div>
+      </div>
+      <div class="row" id="rstR"><button class="btn warn" id="rst">Erase all spins…</button></div>
       <div id="rstC" hidden>
         <p>Erase every spin and redeemed tick on this device? This can't be undone.</p>
         <div class="row"><button class="btn warn" id="rstY">Yes, erase</button><button class="btn" id="rstN">Cancel</button></div>
@@ -743,9 +750,12 @@ function setMute() {
 $('#mute').onclick = () => { real.muted = !real.muted; save(); setMute(); if (!real.muted) audioInit(); };
 
 // ---------- dad mode ----------
+// Only one question at a time, and no Erase button next to "Yes, undo it".
+const ask = id => { $('#undoC').hidden = id !== 'undoC'; $('#rstC').hidden = id !== 'rstC'; $('#rstR').hidden = id === 'undoC'; };
 function openDad() {
   dadOv.classList.add('on'); $('#pinErr').textContent = ''; $('#pin').value = '';
-  $('#pinF').hidden = dad; $('#dadP').hidden = !dad; $('#rstC').hidden = true;
+  $('#pinF').hidden = dad; $('#dadP').hidden = !dad; ask('');
+  $('#undoR').hidden = !!sand || !real.draws.length;
   setTimeout(() => (dad ? $('#dadDone') : $('#pin')).focus(), 60);
 }
 const closeDad = () => dadOv.classList.remove('on');
@@ -763,8 +773,25 @@ $('#pgo').onclick = () => { sand = { draws: [], redeemed: {} }; previewDay = +$(
 $('#pPrev').onclick = () => { if (!spinning && !charging) { previewDay = Math.max(1, previewDay - 1); renderAll(); } };
 $('#pNext').onclick = () => { if (!spinning && !charging) { previewDay = Math.min(CONFIG.days, previewDay + 1); renderAll(); } };
 $('#pExit').onclick = () => { if (!spinning && !charging) { sand = null; previewDay = 0; renderAll(); } };
-$('#rst').onclick = () => { $('#rstC').hidden = false; $('#rstN').focus(); };
-$('#rstN').onclick = () => { $('#rstC').hidden = true; };
+// Undo takes back only the newest saved spin. Its redeemed ticks go too, or the next spin would inherit them.
+$('#undo').onclick = () => {
+  const busy = spinning || $('#ov').classList.contains('on'), k = real.draws.length - 1, d = real.draws[k]; if (!d) return;
+  const p = PZ[LAYOUT[d.slot]], dup = real.draws.findIndex(x => x.slot === d.slot) < k;
+  const what = !d.seen ? 'a result he hasn\'t seen yet' : dup ? `${p.name} (already won, so it didn't count)` : (d.extra ? CONFIG.bonusExtra.label + ' + ' : '') + p.name;
+  $('#undoT').textContent = busy ? 'Let the spin finish and close its card first, then try again.'
+    : `Undo ${dn(d.day)}${d.extra ? ' bonus' : d.bonus ? ' re-spin' : ''}: ${what}? He can then spin again. Every earlier spin stays as it is. Dad mode locks afterwards.`;
+  $('#undoY').hidden = busy; ask('undoC'); $('#undoN').focus();
+};
+$('#undoN').onclick = () => ask('');
+$('#undoY').onclick = () => {
+  if (spinning || sand || !real.draws.length) return;
+  real.draws.pop();
+  const k = real.draws.length, dias = Math.floor(coalSeen() / CONFIG.coalForDiamond);
+  for (const key of Object.keys(real.redeemed)) if (key === 'd' + k || key === 'x' + k || (key.startsWith('dia') && +key.slice(3) > dias)) delete real.redeemed[key];
+  save(); dad = false; closeDad(); renderAll();
+};
+$('#rst').onclick = () => { ask('rstC'); $('#rstN').focus(); };
+$('#rstN').onclick = () => ask('');
 $('#rstY').onclick = () => { real.draws = []; real.redeemed = {}; save(); $('#rstC').hidden = true; closeDad(); renderAll(); };
 $('#dadDone').onclick = closeDad;
 $('#dadX').onclick = closeDad;

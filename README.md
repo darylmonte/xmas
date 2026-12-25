@@ -57,6 +57,8 @@ Every prize won in Play goes into the **Prize vault**, along with the day it was
 
 **Preview:** pick any day and see Play exactly as it will look then. This is useful for testing before the start date. Nothing in a preview is saved, and real spins aren't touched.
 
+**Undo last spin:** takes back only the most recent real spin, after a confirmation that says which one. Its prize and redeemed tick are removed, every earlier spin stays, and the player can spin again. A bonus spin counts as its own spin, so undoing the whole day takes two undos. Dad mode locks afterwards. An undo can't be reversed.
+
 **Erase all spins:** clears every spin and redeemed tick on this device, after a confirmation. This can't be undone.
 
 ## Customizing
